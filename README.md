@@ -33,6 +33,16 @@ _Clique sur l'image pour lancer la vidéo : de la montre au coach IA, en 4 étap
 
 **Identité** : blanc neige, montagne, alpinisme, kaizen (« un pas après l'autre »). Photos réelles, vidéo d'ambiance, et un logo fourni par l'équipe (montagne + nom BALISE + barre terracotta) : il ne doit être ni redessiné ni généré par une IA. Le brief de design est dans [`docs/brief-design-chatgpt.md`](docs/brief-design-chatgpt.md).
 
+## 📸 Aperçu
+
+_Données de démonstration, aucune donnée réelle._
+
+| | |
+|---|---|
+| ![Aujourd'hui](docs/screenshots/02-aujourdhui.jpg) | ![Eau et habitudes](docs/screenshots/03-eau-habitudes.jpg) |
+| ![Habitudes](docs/screenshots/07-habitudes.jpg) | ![Nutrition et bilan d'énergie](docs/screenshots/04-nutrition.jpg) |
+| ![Historique](docs/screenshots/05-historique.jpg) | ![Administration](docs/screenshots/06-administration.jpg) |
+
 ## Comment ça marche
 
 Les marques gardent tes données dans leur écosystème (Suunto, par exemple, n'ouvre pas son API aux particuliers). [Intervals.icu](https://intervals.icu) est gratuit, se synchronise avec la plupart des montres et offre une API personnelle. Balise s'appuie dessus :
@@ -50,7 +60,7 @@ Chaque utilisateur a **son compte** et **ses propres clés API** (Intervals.icu 
 | **Aujourd'hui** | Score de forme /100, verdict (feu vert / allure modérée / récupération), séance conseillée par règles, « conseil du jour » IA, **bilan du jour** (forme, récupération, séances et calories brûlées d'hier, repas d'hier avec macros et écart avec la dépense, eau), eau et habitudes du jour |
 | **Récup** | Sommeil sur 28 nuits (cible personnalisable, 8 h par défaut), VFC et FC repos avec moyenne, tableau des 7 dernières nuits |
 | **Sport** | Onglet **Outdoor** : volume hebdomadaire sur 8 semaines, totaux 7 jours avec tendance (durée, distance, dénivelé, séances, **calories brûlées**, charge), séances récentes, filtre par sport (trail, rando, vélo…). Onglet **Musculation** : séances (exercices, séries, durée, notes), routines relançables en un geste, séries rapides, 1RM estimé (Epley), progression. Onglet **Historique** du sport |
-| **Nutrition** | Repas décrit ou photographié → estimation IA (kcal, macros), avec le **jour et l'heure** du repas (modifiables ensuite). Total du jour vs objectif et **bilan d'énergie** : mangé, brûlé en séances, dépense estimée (base + séances), écart. **Hydratation** : boutons rapides (verre, bouteille, gourde) ou quantité libre, objectif du jour calculé (33 ml par kg + 500 ml par heure de sport) ou choisi dans les réglages |
+| **Nutrition** | Repas décrit ou photographié → estimation IA (kcal, macros), avec le **jour et l'heure** du repas (modifiables ensuite). Total du jour vs objectif et **bilan d'énergie** : mangé, brûlé en séances, dépense estimée (base + séances), écart. **Hydratation** : boutons rapides (verre, bouteille, gourde) ou quantité libre, objectif du jour calculé (33 ml par kg + 500 ml par heure de sport, bonus plafonné à 1,5 L) ou choisi dans les réglages |
 | **Habitudes** | Une liste d'habitudes à cocher chaque jour, avec la **série de jours d'affilée** et les 7 derniers jours corrigeables. Catalogue de suggestions (sommeil, récupération, mental, mouvement, nutrition, hydratation) avec **pourquoi** et un **exemple** concret, habitudes personnalisées, et **conseils personnalisés de l'IA** qui croisent habitudes, sommeil, sport, repas et eau |
 | **Coach** | Chat en streaming qui connaît ton profil, ton poids actuel, ton score, 14 j de santé, 21 j de séances (avec calories), tes séances de muscu, 7 jours d'alimentation et de dépense (repas d'hier et d'aujourd'hui avec l'heure), l'eau bue et tes habitudes avec leur série |
 | **Historique** | Un historique par thème (Récup, Sport, Nutrition) et un **Historique total** : graphiques (sommeil, VFC, FC repos, charge, calories brûlées et mangées, eau, habitudes) puis le détail jour par jour sur 30, 60 ou 90 jours (dépliable). Les jours sans donnée sont indiqués, les valeurs absentes affichées « n/a » |
