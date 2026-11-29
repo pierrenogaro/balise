@@ -29,8 +29,8 @@ Chaque utilisateur a **son compte** et **ses propres clés API** (Intervals.icu 
 | Écran | Ce qu'il fait |
 |---|---|
 | **Aujourd'hui** | Score de forme /100, verdict (feu vert / allure modérée / récupération), séance conseillée par règles, « conseil du jour » IA |
-| **Récup** | Sommeil sur 28 nuits (cible 8 h), VFC et FC repos avec moyenne, tableau des 7 dernières nuits |
-| **Sport** | Volume hebdomadaire par type sur 8 semaines, totaux 7 jours avec tendance, séances récentes. Onglet **Muscu** : journal, 1RM estimé (Epley), progression |
+| **Récup** | Sommeil sur 28 nuits (cible personnalisable, 8 h par défaut), VFC et FC repos avec moyenne, tableau des 7 dernières nuits |
+| **Sport** | Volume hebdomadaire par type sur 8 semaines, totaux 7 jours avec tendance, séances récentes. Onglet **Musculation** : journal, 1RM estimé (Epley), progression |
 | **Nutrition** | Repas décrit ou photographié → estimation IA (kcal, macros), total du jour vs objectif |
 | **Coach** | Chat en streaming qui connaît ton profil, ton score, 14 j de santé, 21 j de séances, ta muscu et tes repas |
 | **Journal** | Détail jour par jour sur 30, 60 ou 90 jours : santé, séances, musculation et repas de chaque journée (dépliable). Les jours sans donnée sont indiqués, les valeurs absentes affichées « n/a » |
@@ -94,11 +94,11 @@ Tout est gratuit **sauf l'API d'IA**, facturée à l'usage par le fournisseur ch
 Balise traite des **données de santé** (catégorie particulière, RGPD art. 9). Ce que le code met en place :
 
 - **Consentement explicite** et séparé à l'inscription (cases non pré-cochées), date conservée comme preuve.
-- **Accès / portabilité** : export JSON de toutes les données (*Réglages → Données et confidentialité*).
+- **Accès / portabilité** : export JSON de toutes les données (*Réglages → Confidentialité*).
 - **Rectification** : profil, e-mail, mot de passe et clés modifiables.
 - **Effacement** : effacer uniquement les données de santé, ou **supprimer le compte** (mot de passe + confirmation). Suppression en cascade en base.
 - **Clés API chiffrées** (libsodium, clé dérivée de `APP_SECRET`), jamais réaffichées ni envoyées au navigateur.
-- **Aucun traceur** : seulement les cookies de session et « se souvenir de moi » (strictement nécessaires). Polices hébergées en local. Vidéo YouTube chargée uniquement au clic (mode sans cookie).
+- **Aucun traceur** : seulement les cookies de session et « se souvenir de moi » (strictement nécessaires). Polices et vidéos hébergées en local, la vidéo du tutoriel ne se charge qu'au clic. Ton thème (clair/sombre) est mémorisé dans ton navigateur uniquement.
 - **Données envoyées uniquement** à Intervals.icu (lecture) et au fournisseur d'IA choisi par l'utilisateur (réponses du coach), avec sa clé. Les photos de repas ne sont pas conservées.
 - Chaque requête est filtrée par utilisateur (testé : `tests/Controller/AppFlowTest.php`).
 
@@ -117,7 +117,7 @@ Projet indépendant, **non affilié** à Intervals.icu, aux fournisseurs d'IA ni
 - `src/Intervals/` client API · `src/Health/` synchro, snapshot, démo · `src/Scoring/` calculs purs · `src/Coach/` client d'IA multi-fournisseurs, prompts, contexte, analyse de repas · `src/Security/` chiffrement et accès aux clés · `src/Account/` export et effacement · `src/Chart/` graphiques SVG
 - Pourquoi des sessions et pas de JWT ? Pour une app web rendue côté serveur, un cookie de session HttpOnly est plus sûr qu'un jeton stocké dans le navigateur. Un JWT (LexikJWTAuthenticationBundle) ne se justifie que pour une future app mobile ou une API publique.
 - PWA : `public/manifest.webmanifest` + `public/sw.js` (ne met jamais en cache les pages ni les données).
-- Design : jetons CSS dans `assets/styles/app.css` (thèmes clair et sombre, contrastes WCAG AA vérifiés), composants Twig dans `templates/components/`, icônes Lucide (Symfony UX Icons), 4 tailles de texte.
+- Design : jetons CSS dans `assets/styles/app.css` (thèmes clair et sombre, contrastes WCAG AA vérifiés), composants Twig dans `templates/components/`, icônes Lucide (Symfony UX Icons).
 - Médias : photos [Unsplash](https://unsplash.com) (WebP, hébergées en local) et vidéo [Pexels](https://www.pexels.com/video/aerial-footage-of-a-person-running-on-the-mountain-8241449/) du hero (chargée seulement sur grand écran, sans économie de données ni mouvement réduit). Crédits dans le pied de page.
 
 ## Feuille de route

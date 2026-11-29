@@ -8,7 +8,7 @@
 <article class="pb-8">
     <p class="eyebrow">Tutoriel</p>
     <h1 class="num t-page caps mt-2">Connecter votre montre à votre coach.</h1>
-    <p class="muted mt-3">En 4 étapes, grâce à Intervals.icu (gratuit). Suivez la vidéo (1 minute, avec le son) ou les instructions écrites ci-dessous. Compatible : Suunto, Garmin, Polar, Coros, WHOOP, Oura, Amazfit…</p>
+    <p class="muted mt-3">En 4 étapes, grâce à Intervals.icu (gratuit). Suivez la vidéo (1 minute, avec le son) ou les instructions écrites ci-dessous. Compatible : Garmin, Suunto, Polar, Coros, Amazfit, Huawei Health, WHOOP, Oura, et l'Apple Watch (via HealthFit).</p>
 
     <div class="mt-6">{% include '_partials/_tuto_video.html.twig' %}</div>
 
@@ -20,7 +20,7 @@
 
         <li>
             <h2 class="num t-title caps">Étape 2 · Connectez votre montre</h2>
-            <p class="muted mt-2">Dans Intervals.icu : <strong class="text-ink">Paramètres → Connexions</strong>. Dans la case de la marque de votre montre, connectez-vous puis cochez <strong class="text-ink">« Télécharger les données de santé »</strong> (en plus des activités). Pour Garmin, Polar, Coros, WHOOP…, c'est le même principe.</p>
+            <p class="muted mt-2">Dans Intervals.icu : <strong class="text-ink">Paramètres → Connexions</strong>. Dans la case de la marque de votre montre, connectez-vous puis cochez le téléchargement des activités <strong class="text-ink">et</strong> des données de santé (« Télécharger les données de santé » quand la case le propose). Le détail par marque est juste en dessous.</p>
             <p class="muted mt-2"><strong class="text-ink">Ne passez pas par Strava</strong> : il ne transmet que la date des séances, pas les détails.</p>
             <div class="banner banner-info mt-3">{{ ico.icon('info', 20) }}<span><strong>Besoin de votre historique ?</strong> Intervals.icu n'importe en général que les données postérieures à la connexion. Dans la case de votre marque, utilisez « Téléch. d'anciennes données » pour récupérer les séances et mesures passées.</span></div>
             <div class="faq mt-4 divide-y divide-line border-y border-line">
@@ -62,7 +62,7 @@
 
     <section class="card mt-12" aria-labelledby="ai-title">
         <h2 id="ai-title" class="num t-title caps">Pour le coach IA : ajoutez la clé de votre fournisseur</h2>
-        <p class="muted mt-2">La vidéo connecte vos données. Pour discuter avec le coach et analyser vos repas, ajoutez aussi, dans Réglages → Connexions, la clé API du fournisseur d'IA de votre choix. Créez un compte, ajoutez un peu de crédit, puis générez une clé :</p>
+        <p class="muted mt-2">La vidéo connecte vos données. Pour discuter avec le coach et analyser vos repas, ajoutez aussi, dans Réglages → Connexions, la clé API du fournisseur d'IA de votre choix (l'analyse de repas par photo n'est pas disponible avec Mistral). Créez un compte, ajoutez un peu de crédit, puis générez une clé :</p>
         <ul class="mt-3 divided">
             {% for p in providers %}
                 <li class="flex flex-wrap items-center justify-between gap-2 py-3 first:pt-0"><span class="font-semibold">{{ p.label }}</span><a class="btn" href="{{ p.consoleUrl }}" rel="noopener noreferrer" target="_blank">Créer une clé</a></li>

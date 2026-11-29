@@ -27,9 +27,7 @@
             <span class="inline-block text-ice">{{ ico.icon('sport', 32) }}</span>
             <h2 class="num t-title caps mt-3">Commençons par connecter vos données.</h2>
             <p class="muted mx-auto mt-2 max-w-md">Balise lit vos données via Intervals.icu (gratuit). Ajoutez votre clé API pour retrouver ici votre sommeil, votre récupération et vos séances.</p>
-            <a class="btn btn-primary mt-5" href="{{ path('app_settings') }}#connexions">Connecter Intervals.icu</a>
-            <p class="subtle t-small mt-4">Pour explorer avec des données fictives : <code>php bin/console app:seed-demo</code></p>
-        </section>
+            <a class="btn btn-primary mt-5" href="{{ path('app_settings') }}#connexions">Connecter Intervals.icu</a>        </section>
     {% else %}
         <section class="mt-6" aria-busy="true" aria-label="Première synchronisation">
             <p class="muted mb-3">Première synchronisation en cours… quelques secondes.</p>

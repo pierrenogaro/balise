@@ -136,13 +136,13 @@
     <div class="mt-5 divided">
         <div class="pb-5">
             <h3 class="font-semibold">Exporter mes données</h3>
-            <p class="t-small muted">Un fichier JSON avec votre profil, votre santé, vos séances, vos repas et vos séries (sans vos clés API).</p>
+            <p class="t-small muted">Un fichier JSON avec votre profil, votre santé, vos séances, vos repas, vos séries, vos bilans du jour et vos conversations avec le coach (sans vos clés API).</p>
             <a class="btn mt-3" href="{{ path('app_settings_export') }}" download>{{ ico.icon('download', 20) }} Télécharger mon export</a>
         </div>
 
         <div class="py-5">
             <h3 class="font-semibold">Effacer mes données de santé</h3>
-            <p class="t-small muted">Supprime les données issues de votre montre, vos repas, vos séries, votre poids et votre objectif, et déconnecte Intervals.icu (sinon elles reviendraient à la prochaine synchronisation). Votre compte et vos autres réglages sont conservés.</p>
+            <p class="t-small muted">Supprime les données issues de votre montre, vos repas, vos séries, vos bilans du jour, l'historique du coach, votre poids, votre objectif précis et votre objectif de sommeil (remis à 8 h), et déconnecte Intervals.icu (sinon elles reviendraient à la prochaine synchronisation). Votre compte, votre clé d'IA et vos autres réglages sont conservés.</p>
             <details class="mt-3">
                 <summary class="btn inline-flex cursor-pointer">Effacer mes données…</summary>
                 <form method="post" action="{{ path('app_settings_erase_data') }}" class="mt-3 space-y-3">

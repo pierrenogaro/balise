@@ -141,7 +141,7 @@
         <ul class="flex flex-wrap gap-2" aria-label="Marques que vous pouvez connecter à Intervals.icu">
             {% for b in ['Garmin', 'Suunto', 'Polar', 'Coros', 'Amazfit', 'Huawei Health', 'WHOOP', 'Oura', 'Apple Watch (via HealthFit)'] %}<li class="chip chip-static">{{ b }}</li>{% endfor %}
         </ul>
-        <p class="muted t-small">La compatibilité dépend de ce qu'Intervals.icu sait synchroniser, et peut évoluer : la liste ci-contre reprend les connexions décrites dans le tutoriel. Pour d'autres marques (Amazfit, Huawei…), vérifiez d'abord la liste des connexions d'Intervals.icu. Évitez de passer par Strava : il ne transmet que la date des séances.</p>
+        <p class="muted t-small">La compatibilité dépend de ce qu'Intervals.icu sait synchroniser, et peut évoluer : la liste ci-contre reprend les marques décrites dans le tutoriel. Pour toute autre marque, vérifiez d'abord la liste des connexions d'Intervals.icu. Toutes n'envoient pas les mêmes données de santé (par exemple, pas de VFC avec Coros ou Huawei). Évitez de passer par Strava : il ne transmet que la date des séances.</p>
     </div>
 </section>
 
@@ -156,7 +156,7 @@
             <h3 class="num t-title caps">La vidéo, en 4 étapes</h3>
             <ol class="mt-3 divided">
                 <li class="py-3 first:pt-0"><strong>1. Créez votre compte</strong> sur intervals.icu : « Get Started Free » (gratuit).</li>
-                <li class="py-3"><strong>2. Connectez votre montre</strong> : Paramètres → Connexions, puis cochez « Télécharger les données de santé » dans la case de votre marque.</li>
+                <li class="py-3"><strong>2. Connectez votre montre</strong> : Paramètres → Connexions, puis, dans la case de votre marque, cochez le téléchargement des activités et des données de santé.</li>
                 <li class="py-3"><strong>3. Récupérez votre clé API</strong> : Paramètres développeur → Clé API (view). Notez aussi votre ID athlète (i…).</li>
                 <li class="py-3"><strong>4. Connectez votre coach</strong> : Réglages → Connexions dans Balise, collez la clé et l'ID, puis testez.</li>
             </ol>
@@ -180,9 +180,9 @@
                     {i: 'privacy', t: 'Confidentialité : chaque utilisateur n\'accède qu\'à ses propres données.'},
                     {i: 'lock-keyhole', t: 'Clés API chiffrées en base, jamais réaffichées ni envoyées à votre navigateur.'},
                     {i: 'download', t: 'Export de toutes vos données en JSON, quand vous voulez.'},
-                    {i: 'trash', t: 'Suppression du compte et de toutes les données associées, en un clic.'},
+                    {i: 'trash', t: 'Suppression du compte et de toutes les données associées, quand vous voulez (avec confirmation par mot de passe).'},
                     {i: 'file-check', t: 'Consentement explicite pour les données de santé, conservé comme preuve.'},
-                    {i: 'cookie', t: 'Aucun traceur publicitaire ni statistique : seulement le cookie de connexion.'},
+                    {i: 'cookie', t: 'Aucun traceur publicitaire ni statistique : seulement les cookies nécessaires à la connexion.'},
                 ] %}
                     <li class="flex gap-3 py-3 first:pt-0"><span class="text-success">{{ ico.icon(r.i, 20) }}</span><span>{{ r.t }}</span></li>
                 {% endfor %}
@@ -212,11 +212,11 @@
         {% for q in [
             {q: 'Comment connecter ma montre ?', a: 'Vous connectez votre montre à Intervals.icu (gratuit), puis vous collez votre clé API Intervals.icu dans Balise, dans Réglages → Connexions. Le tutoriel ci-dessus détaille chaque étape.'},
             {q: 'Quelles montres sont compatibles ?', a: 'Celles qu\'Intervals.icu sait synchroniser : notamment Garmin, Suunto, Polar, Coros, Amazfit, Huawei Health, WHOOP et Oura, et l\'Apple Watch via l\'application HealthFit. La liste peut évoluer : vérifiez-la dans Intervals.icu.'},
-            {q: 'Comment est calculé le score de forme ?', a: 'C\'est une moyenne pondérée : sommeil 35 %, VFC 30 %, fréquence cardiaque de repos 15 % et charge d\'entraînement 20 %. Les données manquantes sont ignorées, jamais comptées comme zéro, et sans donnée de récupération il n\'y a pas de score. C\'est un repère, pas une mesure médicale.'},
+            {q: 'Comment est calculé le score de forme ?', a: 'C\'est une moyenne pondérée : sommeil 35 %, VFC 30 %, fréquence cardiaque de repos 15 % et charge d\'entraînement 20 %. Les données manquantes sont ignorées, jamais comptées comme zéro (par exemple sans VFC avec Coros ou Huawei, le score est calculé avec le reste, un peu moins précis), et sans donnée de récupération il n\'y a pas de score. C\'est un repère, pas une mesure médicale.'},
             {q: 'Mes données sont-elles privées ?', a: 'Oui : chaque compte n\'accède qu\'à ses propres données, les clés API sont chiffrées, et rien n\'est transmis à d\'autres services qu\'Intervals.icu et au fournisseur d\'IA de votre choix (avec votre clé).'},
-            {q: 'Puis-je utiliser Balise sans montre connectée ?', a: 'En partie : vous pouvez saisir vos repas et vos séances de musculation, et discuter avec le coach. Le score de forme et les graphiques de récupération ont besoin des données de votre montre.'},
+            {q: 'Puis-je utiliser Balise sans montre connectée ?', a: 'En partie : vous pouvez saisir vos séances de musculation. L\'analyse des repas et le coach ont aussi besoin de la clé API d\'un fournisseur d\'IA (l\'analyse de repas par photo n\'est pas disponible avec Mistral). Le score de forme et les graphiques de récupération ont besoin des données de votre montre.'},
             {q: 'Balise remplace-t-il un coach sportif ou un professionnel de santé ?', a: 'Non. Balise aide à comprendre vos données, il ne pose aucun diagnostic. En cas de douleur ou de symptôme inhabituel, consultez un professionnel de santé.'},
-            {q: 'Comment supprimer mon compte ?', a: 'Dans Réglages → Données et confidentialité : exportez vos données si vous le souhaitez, puis supprimez votre compte. Tout est effacé définitivement.'},
+            {q: 'Comment supprimer mon compte ?', a: 'Dans Réglages → Confidentialité : exportez vos données si vous le souhaitez, puis supprimez votre compte (mot de passe demandé). Tout est effacé définitivement.'},
         ] %}
             <details>
                 <summary>{{ q.q }}{{ ico.icon('chevron-down', 20) }}</summary>
