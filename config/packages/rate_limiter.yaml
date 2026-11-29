@@ -1,0 +1,20 @@
+# Limite de requêtes sur les routes qui appellent l'IA (protège ta facture Claude).
+framework:
+    rate_limiter:
+        ai:
+            policy: 'sliding_window'
+            limit: 40
+            interval: '1 hour'
+        # Anti-spam à l'inscription : 5 créations de compte par heure et par adresse IP.
+        registration:
+            policy: 'fixed_window'
+            limit: 5
+            interval: '1 hour'
+
+when@test:
+    framework:
+        rate_limiter:
+            registration:
+                policy: 'fixed_window'
+                limit: 10000
+                interval: '1 hour'

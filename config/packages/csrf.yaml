@@ -1,0 +1,8 @@
+# Protection CSRF classique (jeton lié à la session) pour tous les formulaires,
+# y compris connexion et déconnexion. Pas de mode « stateless » : il demanderait un script JS en plus.
+framework:
+    form:
+        csrf_protection:
+            token_id: submit
+
+    csrf_protection: true
