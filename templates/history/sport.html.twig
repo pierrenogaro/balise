@@ -14,15 +14,19 @@
         {{ m.stat('Séances', sessions, '', null, 'sport') }}
         {{ m.stat('Durée', seconds is not null ? seconds|duration : 'n/a', '', null, 'duration') }}
         {{ m.stat('Distance', distance is not null ? (distance / 1000)|num(1) : 'n/a', 'km', null, 'distance') }}
-        {{ m.stat('Jours de musculation', strengthDays, '', null, 'strength') }}
+        {{ m.stat('Calories brûlées', burned is not null ? burned|round|num : 'n/a', 'kcal', null, 'calories') }}
     </div>
-    <p class="subtle t-small mt-2">Totaux sur {{ days }} jours. Seules les valeurs connues sont additionnées.</p>
+    <p class="subtle t-small mt-2">Totaux sur {{ days }} jours, dont {{ strengthDays }} jour{{ strengthDays > 1 ? 's' : '' }} de musculation. Seules les valeurs connues sont additionnées (calories : valeurs envoyées par votre montre).</p>
 </section>
 
 <div class="mt-5 grid gap-4 lg:grid-cols-2">
     {% include 'history/_chart_card.html.twig' with {id: 'h-duration', title: 'Durée d\'entraînement', type: 'line', charts: duration.charts,
         note: 'Moyenne ' ~ (duration.avg is not null ? duration.avg|num(1) ~ ' h' : 'n/a') ~ ' par jour d\'entraînement',
         summary: 'Durée d\'entraînement par jour sur ' ~ days ~ ' jours'} only %}
+    {% include 'history/_chart_card.html.twig' with {id: 'h-burned', title: 'Calories brûlées', type: 'line', charts: burnedChart.charts,
+        note: 'Moyenne ' ~ (burnedChart.avg is not null ? burnedChart.avg|round|num ~ ' kcal' : 'n/a') ~ ' par jour d\'entraînement',
+        hint: 'Valeurs envoyées par votre montre ; les jours sans valeur sont laissés vides.',
+        summary: 'Calories brûlées par jour sur ' ~ days ~ ' jours'} only %}
     {% include 'history/_chart_card.html.twig' with {id: 'h-load', title: 'Charge d\'entraînement', type: 'line', charts: load.charts,
         note: 'Moyenne ' ~ (load.avg is not null ? load.avg|num : 'n/a') ~ ' par jour d\'entraînement',
         summary: 'Charge d\'entraînement par jour sur ' ~ days ~ ' jours'} only %}

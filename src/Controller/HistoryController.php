@@ -53,6 +53,7 @@ final class HistoryController extends AbstractAppController
             'hrv' => $this->lineChart($rows, static fn (DayRecap $r): ?float => $r->wellness?->getHrv(), ' ms'),
             'rhr' => $this->lineChart($rows, static fn (DayRecap $r): ?float => $r->wellness?->getRestingHr(), ' bpm'),
             'kcal' => $this->lineChart($rows, static fn (DayRecap $r): ?float => $r->meals === [] ? null : (float) $r->kcal(), ' kcal'),
+            'burned' => $this->lineChart($rows, static fn (DayRecap $r): ?float => $r->burnedKcal(), ' kcal'),
             'load' => $this->lineChart($rows, static fn (DayRecap $r): ?float => $r->load(), ''),
         ]);
     }
@@ -86,12 +87,13 @@ final class HistoryController extends AbstractAppController
 
         // Totaux de la période : on n'additionne que les valeurs connues (null = indisponible, jamais 0).
         $sessions = 0;
-        $seconds = $distance = null;
+        $seconds = $distance = $burned = null;
         foreach ($sportRows as $row) {
             foreach ($row->activities() as $a) {
                 ++$sessions;
                 $seconds = $a->getMovingTime() !== null ? ($seconds ?? 0) + $a->getMovingTime() : $seconds;
                 $distance = $a->getDistance() !== null ? ($distance ?? 0) + $a->getDistance() : $distance;
+                $burned = $a->getCalories() !== null ? ($burned ?? 0) + $a->getCalories() : $burned;
             }
         }
 
@@ -102,6 +104,8 @@ final class HistoryController extends AbstractAppController
             'sessions' => $sessions,
             'seconds' => $seconds,
             'distance' => $distance,
+            'burned' => $burned,
+            'burnedChart' => $this->lineChart($rows, static fn (DayRecap $r): ?float => $r->burnedKcal(), ' kcal'),
             'strengthDays' => count(array_filter($sportRows, static fn (DayRecap $r): bool => $r->strengthSessions !== [] || $r->sets !== [] || $r->sessions !== [])),
             'duration' => $this->lineChart($rows, static fn (DayRecap $r): ?float => $r->durationHours(), ' h'),
             'load' => $this->lineChart($rows, static fn (DayRecap $r): ?float => $r->load(), ''),

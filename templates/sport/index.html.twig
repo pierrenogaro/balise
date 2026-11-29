@@ -44,8 +44,10 @@
             {{ m.stat('Distance', current.distance is not null ? (current.distance / 1000)|num(1) : 'n/a', 'km', current.distance is not null ? trend(current.distance, previous.distance) : null, 'distance') }}
             {{ m.stat('Dénivelé +', current.elevation|num, 'm', trend(current.elevation, previous.elevation), 'elevation') }}
             {{ m.stat('Séances', current.count, '', trend(current.count, previous.count), 'sport') }}
+            {{ m.stat('Calories brûlées', current.calories is not null ? current.calories|round|num : 'n/a', 'kcal', current.calories is not null ? trend(current.calories, previous.calories) : null, 'calories') }}
+            {{ m.stat('Charge', current.load is not null ? current.load|round|num : 'n/a', '', current.load is not null ? trend(current.load, previous.load) : null, 'load') }}
         </div>
-        <p class="subtle t-small mt-2">Tendances : comparaison avec les 7 jours précédents.</p>
+        <p class="subtle t-small mt-2">Tendances : comparaison avec les 7 jours précédents. Les calories sont celles envoyées par votre montre (« n/a » si elle n'en transmet pas).</p>
     </section>
 </div>
 

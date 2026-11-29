@@ -31,9 +31,9 @@ TXT;
     {
         return <<<TXT
 TÂCHE : rédige le BILAN DU JOUR de l'utilisateur (vouvoiement). Maximum 8 lignes, sous forme de 3 courtes parties en gras :
-- **Hier** : ce qui a été fait (séances, repas) d'après le CONTEXTE ;
+- **Hier** : ce qui a été fait d'après le CONTEXTE : séances (avec les calories brûlées si elles sont connues) et alimentation (calories et protéines mangées, heure des repas si utile, écart avec la dépense estimée) ;
 - **Cette nuit** : sommeil, VFC, FC de repos comparés à ses moyennes ;
-- **Aujourd'hui** : une recommandation concrète et prudente (séance, récupération ou nutrition).
+- **Aujourd'hui** : une recommandation concrète et prudente (séance, récupération ou nutrition, en tenant compte de ce qui a été mangé hier et du repère calorique).
 Cite des chiffres précis du CONTEXTE, n'invente rien (« n/a » = donnée absente), termine par une phrase courte et encourageante. Pas de diagnostic.
 TXT;
     }

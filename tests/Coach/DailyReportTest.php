@@ -20,6 +20,8 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 final class FakeAi extends AiClient
 {
     public int $calls = 0;
+    /** Le prompt système reçu à la dernière requête (pour vérifier ce que l'IA « voit »). */
+    public string $lastSystem = '';
 
     public function __construct(private ?string $answer, private bool $fail = false)
     {
@@ -28,6 +30,7 @@ final class FakeAi extends AiClient
     public function complete(AiConfig $config, string|array $system, array $messages, int $maxTokens = 1024): string
     {
         ++$this->calls;
+        $this->lastSystem = is_array($system) ? implode("\n", array_column($system, 'text')) : $system;
         if ($this->fail) {
             throw new AiException('panne simulée');
         }
@@ -73,7 +76,7 @@ final class DailyReportTest extends KernelTestCase
         return new DailyReportGenerator(
             $c->get(EntityManagerInterface::class), $c->get(DailyReportRepository::class), $c->get(\App\Security\CredentialsProvider::class), $ai,
             $c->get(\App\Coach\CoachContextBuilder::class), $c->get(\App\Health\HealthSnapshotFactory::class), $c->get(\App\Repository\ActivityRepository::class),
-            $c->get(\App\Repository\MealRepository::class), $c->get(ProfileRepository::class), $c->get(\Psr\Log\LoggerInterface::class),
+            $c->get(\App\Nutrition\EnergyBalanceCalculator::class), $c->get(ProfileRepository::class), $c->get(\Psr\Log\LoggerInterface::class),
         );
     }
 
@@ -96,6 +99,45 @@ final class DailyReportTest extends KernelTestCase
         self::assertStringContainsString('Footing du matin', $text, 'La séance d\'hier doit apparaître.');
         self::assertStringContainsString('8,2 km', $text);
         self::assertStringContainsString('**Aujourd\'hui**', $text);
+    }
+
+    /** Le bilan sans IA parle de la nourriture d'hier : repas, macros, calories brûlées, et l'écart avec la dépense. */
+    public function testRulesReportCoversYesterdaysFoodWithMacrosAndEnergyBalance(): void
+    {
+        $c = static::getContainer();
+        $em = $c->get(EntityManagerInterface::class);
+        $c->get(ProfileRepository::class)->getOrCreate($this->user)->setWeightKg(70.0);
+        $em->persist((new \App\Entity\Meal($this->user, 'Pâtes', new \DateTimeImmutable('yesterday 12:30')))->setMacros(800, 30.0, 120.0, 20.0, null));
+        $em->persist((new \App\Entity\Meal($this->user, 'Riz poulet', new \DateTimeImmutable('yesterday 20:00')))->setMacros(700, 45.0, 80.0, 15.0, null));
+        $bike = new Activity($this->user, 'rep-bike', new \DateTimeImmutable('yesterday 18:00'));
+        $bike->hydrate(['type' => 'Ride', 'name' => 'Vélo du soir', 'moving_time' => 3600, 'calories' => 600]);
+        $em->persist($bike);
+        $em->flush();
+
+        $text = $this->generator(new FakeAi(null))->rulesReport($this->user);
+
+        self::assertStringContainsString('2 repas, environ 1500 kcal', $text);
+        self::assertStringContainsString('P 75 g', $text);
+        self::assertStringContainsString('600 kcal brûlées', $text, 'Les calories brûlées de la séance d\'hier apparaissent.');
+        // Dépense = base 70 × 24 × 1,35 = 2268 + 600 de séance = 2868 ; écart = 1500 − 2868 = −1368.
+        self::assertStringContainsString('dépense estimée de 2868 kcal', $text);
+        self::assertStringContainsString('écart de -1368 kcal', $text);
+    }
+
+    /** Bug corrigé : l'IA ne voyait que les repas d'AUJOURD'HUI (vides à 7 h 30) ; elle voit maintenant ceux d'hier, avec l'heure. */
+    public function testAiReportSeesYesterdaysMealsWithTheirTime(): void
+    {
+        $this->giveAiKey();
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $em->persist((new \App\Entity\Meal($this->user, 'Pizza du soir', new \DateTimeImmutable('yesterday 20:15')))->setMacros(900, 35.0, 110.0, 30.0, null));
+        $em->flush();
+        $ai = new FakeAi('Bilan IA');
+
+        $this->generator($ai)->generate($this->user);
+
+        self::assertStringContainsString('20:15 | Pizza du soir | 900 kcal', $ai->lastSystem);
+        self::assertStringContainsString('(hier)', $ai->lastSystem);
+        self::assertStringContainsString('Alimentation et dépense, 7 derniers jours', $ai->lastSystem);
     }
 
     public function testWithoutAiKeyNoAiCallIsMadeAndReportIsRulesBased(): void

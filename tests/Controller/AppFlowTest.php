@@ -576,6 +576,106 @@ final class AppFlowTest extends WebTestCase
         self::assertSelectorTextContains('#connexions', 'Normal : la plupart des montres n\'envoient pas le poids');
     }
 
+    /** Un repas peut être enregistré à un autre jour et à une autre heure ; jamais dans le futur ni trop loin dans le passé. */
+    public function testMealIsSavedWithTheChosenDayAndTime(): void
+    {
+        $user = $this->createUser();
+        $this->client->loginUser($user);
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $eatenAts = static fn (): array => $em->getConnection()->fetchFirstColumn('SELECT eaten_at FROM meal WHERE user_id = ? ORDER BY id', [$user->getId()]);
+        $submit = function (array $values): void {
+            $crawler = $this->client->request('GET', '/nutrition');
+            $form = $crawler->filter('form[action="/nutrition/repas"]')->form(array_merge(['name' => 'Pâtes', 'kcal' => '600', 'protein' => '20', 'carbs' => '90', 'fat' => '10', 'advice' => ''], $values));
+            $this->client->submit($form);
+        };
+
+        $yesterday = (new \DateTimeImmutable('yesterday'))->format('Y-m-d');
+        $submit(['eaten_on' => $yesterday, 'eaten_time' => '13:05']);
+        self::assertSame($yesterday.' 13:05:00', $eatenAts()[0], 'Le jour et l\'heure choisis sont respectés.');
+
+        $submit(['eaten_on' => (new \DateTimeImmutable('today'))->format('Y-m-d'), 'eaten_time' => '23:59']);
+        self::assertLessThanOrEqual(new \DateTimeImmutable('+1 minute'), new \DateTimeImmutable($eatenAts()[1]), 'Un repas ne peut pas être dans le futur.');
+
+        $submit(['eaten_on' => (new \DateTimeImmutable('-60 days'))->format('Y-m-d'), 'eaten_time' => '10:00']);
+        self::assertSame((new \DateTimeImmutable('today'))->format('Y-m-d'), (new \DateTimeImmutable($eatenAts()[2]))->format('Y-m-d'), 'Au-delà de 30 jours : on retombe sur aujourd\'hui.');
+    }
+
+    /** On peut corriger l'heure d'un repas ; une heure invalide est refusée ; le repas d'un autre est intouchable. */
+    public function testMealTimeCanBeChangedButNotByAnotherUser(): void
+    {
+        $alice = $this->createUser();
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $meal = (new \App\Entity\Meal($alice, 'Déjeuner', new \DateTimeImmutable('today 00:30')))->setMacros(600, 20.0, 80.0, 15.0, null);
+        $em->persist($meal);
+        $em->flush();
+        $mealId = $meal->getId();
+        $eatenAt = static fn (): string => (new \DateTimeImmutable((string) $em->getConnection()->fetchOne('SELECT eaten_at FROM meal WHERE id = ?', [$mealId])))->format('H:i');
+
+        $this->client->loginUser($alice);
+        $crawler = $this->client->request('GET', '/nutrition');
+        $this->client->submit($crawler->filter('form[action="/nutrition/repas/'.$mealId.'/heure"]')->form(['time' => '00:01']));
+        self::assertSame('00:01', $eatenAt());
+
+        $crawler = $this->client->request('GET', '/nutrition');
+        $this->client->submit($crawler->filter('form[action="/nutrition/repas/'.$mealId.'/heure"]')->form(['time' => 'abc']));
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('main', 'Heure invalide');
+        self::assertSame('00:01', $eatenAt());
+
+        // Bob, avec un jeton valide pour LUI, ne peut pas modifier le repas d'Alice.
+        $this->client->loginUser($this->createUser());
+        $crawler = $this->client->request('GET', '/nutrition');
+        $token = $crawler->filter('input[name="_token"]')->first()->attr('value');
+        $this->client->request('POST', '/nutrition/repas/'.$mealId.'/heure', ['_token' => $token, 'time' => '00:02']);
+        self::assertSame('00:01', $eatenAt());
+    }
+
+    /** La page Nutrition montre mangé, brûlé en séances, dépense estimée (base + séances) et écart. */
+    public function testNutritionShowsTheEnergyBalance(): void
+    {
+        $user = $this->createUser();
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        static::getContainer()->get(ProfileRepository::class)->getOrCreate($user)->setWeightKg(70.0);
+        $em->persist((new \App\Entity\Activity($user, 'e1', new \DateTimeImmutable('today 00:10')))->hydrate(['type' => 'Run', 'moving_time' => 1800, 'calories' => 500]));
+        $em->persist((new \App\Entity\Meal($user, 'Déjeuner', new \DateTimeImmutable('today 00:20')))->setMacros(600, 20.0, 80.0, 15.0, null));
+        $em->flush();
+        $this->client->loginUser($user);
+
+        $this->client->request('GET', '/nutrition');
+
+        self::assertResponseIsSuccessful();
+        // Base 70 × 24 × 1,35 = 2268 ; + 500 de séance = 2768 ; écart = 600 − 2768 = −2168.
+        self::assertSelectorTextContains('[aria-label="Bilan d\'énergie du jour"]', '2 768');
+        self::assertSelectorTextContains('[aria-label="Bilan d\'énergie du jour"]', '-2 168');
+        self::assertSelectorTextContains('[aria-label="Bilan d\'énergie du jour"]', 'Brûlé en séances');
+    }
+
+    /** Sport : calories brûlées sur 7 jours (valeurs de la montre) dans Outdoor, l'historique du sport et l'Historique total. */
+    public function testBurnedCaloriesAreShownInSportAndHistories(): void
+    {
+        $user = $this->createUser();
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $em->persist((new \App\Entity\Activity($user, 'k1', new \DateTimeImmutable('-1 day 08:00')))->hydrate(['type' => 'TrailRun', 'moving_time' => 3600, 'calories' => 400]));
+        $em->persist((new \App\Entity\Activity($user, 'k2', new \DateTimeImmutable('-2 days 08:00')))->hydrate(['type' => 'Ride', 'moving_time' => 3600, 'calories' => 250]));
+        $em->persist((new \App\Entity\Activity($user, 'k3', new \DateTimeImmutable('-3 days 08:00')))->hydrate(['type' => 'Hike', 'moving_time' => 3600])); // aucune calorie transmise
+        $em->flush();
+        $this->client->loginUser($user);
+
+        $this->client->request('GET', '/sport');
+        self::assertSelectorTextContains('main', 'Calories brûlées');
+        self::assertSelectorTextContains('main', '650');
+
+        $this->client->request('GET', '/sport/historique');
+        self::assertSelectorTextContains('main', 'Calories brûlées');
+        self::assertSelectorTextContains('main', '650');
+        self::assertSelectorExists('#h-burned');
+
+        $this->client->request('GET', '/historique');
+        self::assertSelectorExists('#h-burned');
+        self::assertSelectorTextContains('main', '400 kcal brûlées');
+        self::assertSelectorTextContains('main', '250 kcal brûlées');
+    }
+
     /** L'ancienne adresse /journal redirige vers /historique en gardant la période choisie. */
     public function testOldJournalAddressRedirectsToHistory(): void
     {

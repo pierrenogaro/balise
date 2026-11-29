@@ -86,6 +86,14 @@ final readonly class DayRecap
         return $known === [] ? null : array_sum($known);
     }
 
+    /** Calories brûlées pendant les séances (valeurs de la montre) : somme des valeurs connues, null si aucune. */
+    public function burnedKcal(): ?float
+    {
+        $known = array_filter(array_map(static fn (Activity $a): ?float => $a->getCalories(), $this->activities()), static fn (?float $v): bool => $v !== null);
+
+        return $known === [] ? null : array_sum($known);
+    }
+
     /** Durée d'entraînement du jour en heures, null si aucune durée connue. */
     public function durationHours(): ?float
     {

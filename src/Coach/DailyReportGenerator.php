@@ -7,7 +7,7 @@ use App\Entity\User;
 use App\Health\HealthSnapshotFactory;
 use App\Repository\ActivityRepository;
 use App\Repository\DailyReportRepository;
-use App\Repository\MealRepository;
+use App\Nutrition\EnergyBalanceCalculator;
 use App\Repository\ProfileRepository;
 use App\Security\CredentialsProvider;
 use Doctrine\ORM\EntityManagerInterface;
@@ -29,7 +29,7 @@ class DailyReportGenerator
         private readonly CoachContextBuilder $context,
         private readonly HealthSnapshotFactory $snapshots,
         private readonly ActivityRepository $activities,
-        private readonly MealRepository $meals,
+        private readonly EnergyBalanceCalculator $energy,
         private readonly ProfileRepository $profiles,
         private readonly LoggerInterface $logger,
     ) {
@@ -118,14 +118,27 @@ class DailyReportGenerator
                 $bits = [$a->getName() ?? $a->getType()];
                 if ($a->getMovingTime() !== null) { $bits[] = sprintf('%d min', round($a->getMovingTime() / 60)); }
                 if ($a->getDistance() !== null && $a->getDistance() > 0) { $bits[] = number_format($a->getDistance() / 1000, 1, ',', '').' km'; }
+                if ($a->getCalories() !== null) { $bits[] = sprintf('%d kcal brûlées', round($a->getCalories())); }
                 return implode(', ', $bits);
             }, $yesterdayActs);
             $lines[] = '**Hier** : '.implode(' ; ', $descr).'.';
         }
 
-        $kcal = array_sum(array_map(static fn ($m) => $m->getKcal(), $this->meals->findForDay($user, $yesterday)));
-        if ($kcal > 0) {
-            $lines[] = sprintf('**Repas d\'hier** : environ %d kcal enregistrées (estimation).', $kcal);
+        // Alimentation d'hier : apports (kcal et macros) et, si on connaît le poids, l'écart avec la dépense estimée.
+        $food = $this->energy->forDay($user, $yesterday);
+        if ($food->mealCount > 0) {
+            $line = sprintf(
+                '**Repas d\'hier** : %d repas, environ %d kcal (P %d g · G %d g · L %d g)',
+                $food->mealCount,
+                $food->eatenKcal,
+                round($food->protein),
+                round($food->carbs),
+                round($food->fat),
+            );
+            if ($food->expenditureKcal() !== null) {
+                $line .= sprintf(' pour une dépense estimée de %d kcal (base + séances) : écart de %+d kcal', $food->expenditureKcal(), $food->balanceKcal());
+            }
+            $lines[] = $line.' (estimations).';
         }
 
         $rec = $snap->recommendation;

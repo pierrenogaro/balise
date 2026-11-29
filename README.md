@@ -28,11 +28,11 @@ Chaque utilisateur a **son compte** et **ses propres clés API** (Intervals.icu 
 
 | Écran | Ce qu'il fait |
 |---|---|
-| **Aujourd'hui** | Score de forme /100, verdict (feu vert / allure modérée / récupération), séance conseillée par règles, « conseil du jour » IA |
+| **Aujourd'hui** | Score de forme /100, verdict (feu vert / allure modérée / récupération), séance conseillée par règles, « conseil du jour » IA, **bilan du jour** (forme, récupération, séances et calories brûlées d'hier, repas d'hier avec macros et écart avec la dépense) |
 | **Récup** | Sommeil sur 28 nuits (cible personnalisable, 8 h par défaut), VFC et FC repos avec moyenne, tableau des 7 dernières nuits |
-| **Sport** | Onglet **Outdoor** : volume hebdomadaire sur 8 semaines, totaux 7 jours avec tendance, séances récentes, filtre par sport (trail, rando, vélo…). Onglet **Musculation** : séances (exercices, séries, durée, notes), routines relançables en un geste, séries rapides, 1RM estimé (Epley), progression. Onglet **Historique** du sport |
-| **Nutrition** | Repas décrit ou photographié → estimation IA (kcal, macros), total du jour vs objectif |
-| **Coach** | Chat en streaming qui connaît ton profil, ton score, 14 j de santé, 21 j de séances, ta muscu et tes repas |
+| **Sport** | Onglet **Outdoor** : volume hebdomadaire sur 8 semaines, totaux 7 jours avec tendance (durée, distance, dénivelé, séances, **calories brûlées**, charge), séances récentes, filtre par sport (trail, rando, vélo…). Onglet **Musculation** : séances (exercices, séries, durée, notes), routines relançables en un geste, séries rapides, 1RM estimé (Epley), progression. Onglet **Historique** du sport |
+| **Nutrition** | Repas décrit ou photographié → estimation IA (kcal, macros), avec le **jour et l'heure** du repas (modifiables ensuite). Total du jour vs objectif et **bilan d'énergie** : mangé, brûlé en séances, dépense estimée (base + séances), écart |
+| **Coach** | Chat en streaming qui connaît ton profil, ton poids actuel, ton score, 14 j de santé, 21 j de séances (avec calories), tes séances de muscu, et 7 jours d'alimentation et de dépense (repas d'hier et d'aujourd'hui avec l'heure) |
 | **Historique** | Un historique par thème (Récup, Sport, Nutrition) et un **Historique total** : 5 graphiques (sommeil, VFC, FC repos, charge, calories) puis le détail jour par jour sur 30, 60 ou 90 jours (dépliable). Les jours sans donnée sont indiqués, les valeurs absentes affichées « n/a » |
 | **Réglages** | Profil, clés API (modifiables/supprimables), compte, export et suppression RGPD |
 

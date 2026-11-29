@@ -8,6 +8,7 @@ use App\Entity\WellnessDay;
 use App\Health\CurrentWeight;
 use App\Health\HealthSnapshotFactory;
 use App\Health\WeightResolver;
+use App\Nutrition\EnergyBalanceCalculator;
 use App\Repository\ActivityRepository;
 use App\Repository\MealRepository;
 use App\Repository\ProfileRepository;
@@ -31,6 +32,7 @@ final class CoachContextBuilder
         private readonly MealRepository $mealRepo,
         private readonly WorkoutSessionRepository $sessionRepo,
         private readonly WeightResolver $weightResolver,
+        private readonly EnergyBalanceCalculator $energy,
     ) {
     }
 
@@ -91,7 +93,7 @@ final class CoachContextBuilder
         }
         $out[] = '';
 
-        $out[] = '## Séances, 21 derniers jours (date | type | durée | distance | D+ | FC moy | charge)';
+        $out[] = '## Séances, 21 derniers jours (date | type | durée | distance | D+ | FC moy | charge | kcal brûlées)';
         foreach ($this->activityRepo->findSince($user, $today->modify('-21 days')) as $a) {
             /** @var Activity $a */
             if ($a->isStravaLimited()) {
@@ -99,7 +101,7 @@ final class CoachContextBuilder
                 continue;
             }
             $out[] = sprintf(
-                '%s | %s | %s | %s | %s | %s | %s',
+                '%s | %s | %s | %s | %s | %s | %s | %s',
                 $a->getStartedAt()->format('Y-m-d'),
                 $a->getType(),
                 $a->getMovingTime() !== null ? round($a->getMovingTime() / 60).' min' : 'n/a',
@@ -107,6 +109,7 @@ final class CoachContextBuilder
                 $this->n($a->getElevationGain(), ' m', 0),
                 $this->n($a->getAvgHr(), ' bpm', 0),
                 $this->n($a->getTrainingLoad(), '', 0),
+                $this->n($a->getCalories(), ' kcal', 0),
             );
         }
         $out[] = '';
@@ -144,13 +147,39 @@ final class CoachContextBuilder
         }
         $out[] = '';
 
-        $out[] = '## Repas du jour (estimations)';
-        $meals = $this->mealRepo->findForDay($user, $today);
-        if ($meals === []) {
-            $out[] = 'Aucun repas enregistré.';
+        // Alimentation ET dépense sur 7 jours : de quoi parler d'apports, de déficit ou de surplus, avec des chiffres.
+        $out[] = '## Alimentation et dépense, 7 derniers jours, estimations (date | repas | kcal mangées | P g | G g | L g | kcal brûlées en séance | dépense totale estimée | écart mangé − dépense)';
+        $energy = $this->energy->forPeriod($user, 7);
+        foreach ($energy as $day) {
+            $has = $day->mealCount > 0;
+            $out[] = sprintf(
+                '%s | %d | %s | %s | %s | %s | %s | %s | %s',
+                $day->date->format('Y-m-d'),
+                $day->mealCount,
+                $has ? $day->eatenKcal : 'aucun repas enregistré',
+                $has ? round($day->protein) : 'n/a',
+                $has ? round($day->carbs) : 'n/a',
+                $has ? round($day->fat) : 'n/a',
+                $this->n($day->burnedKcal, '', 0),
+                $day->expenditureKcal() ?? 'n/a',
+                $day->balanceKcal() !== null ? sprintf('%+d', $day->balanceKcal()) : 'n/a',
+            );
         }
-        foreach ($meals as $m) {
-            $out[] = sprintf('- %s : %d kcal, P %d g, G %d g, L %d g', $m->getName(), $m->getKcal(), round($m->getProtein()), round($m->getCarbs()), round($m->getFat()));
+        $out[] = sprintf(
+            'Repère calorique du jour : %s kcal. Dépense de base estimée : %s kcal par jour. Le jour en cours n\'est pas terminé : son écart est provisoire.',
+            $energy[0]->targetKcal ?? 'n/a',
+            $energy[0]->baseKcal ?? 'n/a',
+        );
+        $out[] = '';
+
+        // Repas détaillés avec leur heure : hier (journée complète) et aujourd'hui (en cours).
+        $out[] = '## Repas détaillés d\'hier et d\'aujourd\'hui (heure | repas | kcal | P | G | L), estimations';
+        foreach ([$today->modify('-1 day'), $today] as $day) {
+            $meals = $this->mealRepo->findForDay($user, $day);
+            $out[] = $day->format('Y-m-d').($day == $today ? ' (aujourd\'hui, en cours)' : ' (hier)').' :'.($meals === [] ? ' aucun repas enregistré' : '');
+            foreach ($meals as $m) {
+                $out[] = sprintf('- %s | %s | %d kcal | P %d g | G %d g | L %d g', $m->getEatenAt()->format('H:i'), $m->getName(), $m->getKcal(), round($m->getProtein()), round($m->getCarbs()), round($m->getFat()));
+            }
         }
 
         return implode("\n", $out);

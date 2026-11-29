@@ -21,7 +21,8 @@
                         {% endif %}
                         {% if r.activities %}<span class="flex items-center gap-1 font-semibold" title="Séances">{{ ico.icon('sport', 16) }}{{ r.activities|length }} séance{{ r.activities|length > 1 ? 's' : '' }}</span>{% endif %}
                         {% if r.sets or r.sessions %}<span class="flex items-center gap-1" title="Musculation">{{ ico.icon('strength', 16) }}Musculation</span>{% endif %}
-                        {% if r.meals %}<span class="flex items-center gap-1" title="Repas">{{ ico.icon('nutrition', 16) }}{{ r.kcal }} kcal</span>{% endif %}
+                        {% if r.burnedKcal is not null %}<span class="flex items-center gap-1" title="Calories brûlées en séance">{{ ico.icon('calories', 16) }}{{ r.burnedKcal|round|num }} kcal brûlées</span>{% endif %}
+                        {% if r.meals %}<span class="flex items-center gap-1" title="Repas (estimations)">{{ ico.icon('nutrition', 16) }}{{ r.kcal }} kcal mangées</span>{% endif %}
                     </span>
                     {{ ico.icon('chevron-down', 20) }}
                 </summary>

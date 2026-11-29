@@ -84,11 +84,11 @@ final class SportController extends AbstractAppController
     /**
      * @param Activity[] $activities
      *
-     * @return array{distance: ?float, elevation: ?float, time: ?int, count: int}
+     * @return array{distance: ?float, elevation: ?float, time: ?int, calories: ?float, load: ?float, count: int}
      */
     private function totals(array $activities, \DateTimeImmutable $from, \DateTimeImmutable $to): array
     {
-        $distance = $elevation = $time = null;
+        $distance = $elevation = $time = $calories = $load = null;
         $count = 0;
         foreach ($activities as $a) {
             if ($a->getStartedAt() < $from || $a->getStartedAt() >= $to) {
@@ -99,8 +99,10 @@ final class SportController extends AbstractAppController
             if ($a->getDistance() !== null) { $distance = ($distance ?? 0) + $a->getDistance(); }
             if ($a->getElevationGain() !== null) { $elevation = ($elevation ?? 0) + $a->getElevationGain(); }
             if ($a->getMovingTime() !== null) { $time = ($time ?? 0) + $a->getMovingTime(); }
+            if ($a->getCalories() !== null) { $calories = ($calories ?? 0) + $a->getCalories(); }
+            if ($a->getTrainingLoad() !== null) { $load = ($load ?? 0) + $a->getTrainingLoad(); }
         }
 
-        return ['distance' => $distance, 'elevation' => $elevation, 'time' => $time, 'count' => $count];
+        return ['distance' => $distance, 'elevation' => $elevation, 'time' => $time, 'calories' => $calories, 'load' => $load, 'count' => $count];
     }
 }

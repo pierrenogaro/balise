@@ -37,6 +37,14 @@ class Meal
 
     public function getId(): ?int { return $this->id; }
     public function getEatenAt(): \DateTimeImmutable { return $this->eatenAt; }
+
+    /** Corrige la date et l'heure du repas (ex. repas saisi après coup). */
+    public function setEatenAt(\DateTimeImmutable $eatenAt): static
+    {
+        $this->eatenAt = $eatenAt;
+
+        return $this;
+    }
     public function getName(): string { return $this->name; }
     public function getKcal(): int { return $this->kcal; }
     public function getProtein(): float { return $this->protein; }

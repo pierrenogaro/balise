@@ -36,6 +36,10 @@
     <form method="post" action="{{ path('app_nutrition_add') }}" class="mt-5 space-y-3 border-t border-line pt-5" data-meal-target="result" hidden>
         <input type="hidden" name="_token" value="{{ csrf_token('app') }}">
         <p class="font-semibold" data-meal-target="summary" aria-live="polite"></p>
+        <div class="grid grid-cols-2 gap-3 sm:max-w-md">
+            <div><label for="eaten-on" class="label">Jour</label><input id="eaten-on" class="field" type="date" name="eaten_on" value="{{ 'today'|date('Y-m-d') }}" min="{{ '-30 days'|date('Y-m-d') }}" max="{{ 'today'|date('Y-m-d') }}"></div>
+            <div><label for="eaten-time" class="label">Heure du repas</label><input id="eaten-time" class="field" type="time" name="eaten_time" value="{{ 'now'|date('H:i') }}"></div>
+        </div>
         <input type="hidden" name="name" data-meal-target="name"><input type="hidden" name="kcal" data-meal-target="kcal">
         <input type="hidden" name="protein" data-meal-target="protein"><input type="hidden" name="carbs" data-meal-target="carbs">
         <input type="hidden" name="fat" data-meal-target="fat"><input type="hidden" name="advice" data-meal-target="advice">
@@ -64,6 +68,13 @@
         <div class="meter mt-2" role="progressbar" aria-valuenow="{{ totals.kcal }}" aria-valuemin="0" aria-valuemax="{{ targets.kcal }}" aria-label="Calories du jour"><i style="width: {{ pct }}%"></i></div>
         <p class="muted t-small mt-2">Repère indicatif : dépense de base {{ targets.baseKcal }} kcal + séances du jour {{ activityKnown ? targets.activityKcal ~ ' kcal' : '(non disponibles)' }}. Ce n'est pas une obligation : l'important est la régularité et l'énergie disponible pour votre activité.</p>
         <p class="subtle t-small mt-1">Calculé avec votre poids actuel : {{ weight.kg|num(1) }} kg{% if weight.source == 'watch' %} (mesuré par votre montre le {{ weight.measuredOn|date('d/m') }}){% else %} (celui de votre profil){% endif %}. <a class="underline" href="{{ path('app_settings') }}#profil">Voir les réglages</a>.</p>
+        <dl class="mt-4 grid grid-cols-2 gap-3 t-small sm:grid-cols-4" aria-label="Bilan d'énergie du jour">
+            <div><dt class="muted font-semibold">Mangé</dt><dd class="mt-1"><span class="num t-title">{{ energy.eatenKcal|num }}</span> kcal</dd></div>
+            <div><dt class="muted font-semibold">Brûlé en séances</dt><dd class="mt-1">{% if energy.burnedKcal is not null %}<span class="num t-title">{{ energy.burnedKcal|round|num }}</span> kcal{% else %}<span class="num t-title">n/a</span>{% endif %}</dd></div>
+            <div><dt class="muted font-semibold">Dépense estimée</dt><dd class="mt-1">{% if energy.expenditureKcal is not null %}<span class="num t-title">{{ energy.expenditureKcal|num }}</span> kcal{% else %}<span class="num t-title">n/a</span>{% endif %}</dd></div>
+            <div><dt class="muted font-semibold">Écart à ce stade</dt><dd class="mt-1">{% if energy.balanceKcal is not null %}<span class="num t-title">{{ energy.balanceKcal > 0 ? '+' : '' }}{{ energy.balanceKcal|num }}</span> kcal{% else %}<span class="num t-title">n/a</span>{% endif %}</dd></div>
+        </dl>
+        <p class="subtle t-small mt-2">Dépense estimée = dépense de base sur 24 h + calories brûlées en séances (valeurs de votre montre, « n/a » si elle n'en envoie pas). La journée n'est pas finie : l'écart (mangé − dépense) évolue au fil des repas.</p>
         <dl class="mt-4 grid grid-cols-3 divide-x divide-line t-small">
             <div class="pr-3"><dt class="muted font-semibold">Protéines</dt><dd class="mt-1"><span class="num t-title">{{ totals.protein|round }}</span> g<br><span class="muted">repère {{ targets.proteinMin }}–{{ targets.proteinMax }} g</span></dd></div>
             <div class="px-3"><dt class="muted font-semibold">Glucides</dt><dd class="mt-1"><span class="num t-title">{{ totals.carbs|round }}</span> g<br><span class="muted">≈ {{ targets.carbs }} g</span></dd></div>
@@ -86,6 +97,14 @@
                     <p class="font-semibold">{{ ml.name }}</p>
                     <p class="t-small muted">{{ ml.eatenAt|date('H:i') }} · {{ ml.kcal }} kcal · P {{ ml.protein|round }} g · G {{ ml.carbs|round }} g · L {{ ml.fat|round }} g</p>
                     {% if ml.advice %}<p class="t-small mt-1">{{ ml.advice }}</p>{% endif %}
+                    <details class="mt-1">
+                        <summary class="t-small underline cursor-pointer">Modifier l'heure</summary>
+                        <form method="post" action="{{ path('app_nutrition_time', {id: ml.id}) }}" class="mt-2 flex flex-wrap items-end gap-2">
+                            <input type="hidden" name="_token" value="{{ csrf_token('app') }}">
+                            <div><label for="time-{{ ml.id }}" class="label">Heure</label><input id="time-{{ ml.id }}" class="field" type="time" name="time" value="{{ ml.eatenAt|date('H:i') }}" required></div>
+                            <button class="btn" type="submit">Enregistrer</button>
+                        </form>
+                    </details>
                 </div>
                 <form method="post" action="{{ path('app_nutrition_delete', {id: ml.id}) }}"><input type="hidden" name="_token" value="{{ csrf_token('app') }}"><button class="btn icon-btn muted" type="submit" aria-label="Supprimer {{ ml.name }}">{{ ico.icon('trash', 20) }}</button></form>
             </li>

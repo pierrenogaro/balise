@@ -23,7 +23,11 @@
     {% include 'history/_chart_card.html.twig' with {id: 'h-load', title: 'Charge d\'entraînement', type: 'line', charts: load.charts,
         note: 'Moyenne ' ~ (load.avg is not null ? load.avg|num : 'n/a') ~ ' par jour d\'entraînement',
         summary: 'Charge d\'entraînement par jour sur ' ~ days ~ ' jours'} only %}
-    {% include 'history/_chart_card.html.twig' with {id: 'h-kcal', title: 'Calories estimées', type: 'line', charts: kcal.charts,
+    {% include 'history/_chart_card.html.twig' with {id: 'h-burned', title: 'Calories brûlées (séances)', type: 'line', charts: burned.charts,
+        note: 'Moyenne ' ~ (burned.avg is not null ? burned.avg|round|num ~ ' kcal' : 'n/a') ~ ' par jour d\'entraînement',
+        hint: 'Valeurs envoyées par votre montre. Les jours sans séance, ou sans calories transmises, sont laissés vides.',
+        summary: 'Calories brûlées en séances par jour sur ' ~ days ~ ' jours'} only %}
+    {% include 'history/_chart_card.html.twig' with {id: 'h-kcal', title: 'Calories mangées (estimées)', type: 'line', charts: kcal.charts,
         note: 'Moyenne ' ~ (kcal.avg is not null ? kcal.avg|round ~ ' kcal' : 'n/a') ~ ' par jour renseigné',
         hint: 'Les jours sans repas sont laissés vides.',
         summary: 'Calories estimées par jour sur ' ~ days ~ ' jours, les jours sans repas sont omis'} only %}

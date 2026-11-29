@@ -6,6 +6,8 @@ use App\Coach\AiException;
 use App\Coach\MealAnalyzer;
 use App\Entity\Meal;
 use App\Health\WeightResolver;
+use App\Nutrition\EnergyBalanceCalculator;
+use App\Nutrition\MealTimePayload;
 use App\Repository\ActivityRepository;
 use App\Repository\MealRepository;
 use App\Repository\ProfileRepository;
@@ -16,6 +18,7 @@ use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
 use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\Routing\Attribute\Route;
 
@@ -32,6 +35,7 @@ final class NutritionController extends AbstractAppController
         NutritionTargetCalculator $calculator,
         CredentialsProvider $credentials,
         WeightResolver $weightResolver,
+        EnergyBalanceCalculator $energy,
     ): Response {
         $user = $this->user();
         $today = new \DateTimeImmutable('today');
@@ -61,6 +65,8 @@ final class NutritionController extends AbstractAppController
         return $this->render('nutrition/index.html.twig', [
             'targets' => $calculator->calculate($weight->kg, $profile->getGoal(), $activityKcal),
             'weight' => $weight,
+            // Bilan d'énergie du jour : mangé, brûlé en séances, dépense estimée et écart.
+            'energy' => $energy->forDay($user, $today),
             'activityKnown' => $known,
             'meals' => $todayMeals,
             'totals' => $totals,
@@ -144,7 +150,10 @@ final class NutritionController extends AbstractAppController
             $macros[$key] = $value;
         }
 
-        $meal = (new Meal($this->user(), $name, new \DateTimeImmutable()))->setMacros(
+        // Jour et heure du repas : saisis par l'utilisateur (par défaut : maintenant).
+        $eatenAt = $this->parseEatenAt($r->getString('eaten_on'), $r->getString('eaten_time'));
+
+        $meal = (new Meal($this->user(), $name, $eatenAt))->setMacros(
             $kcal,
             $macros['protein'],
             $macros['carbs'],
@@ -170,6 +179,50 @@ final class NutritionController extends AbstractAppController
         }
 
         return $this->redirectToRoute('app_nutrition');
+    }
+
+    /** Change l'heure d'un repas (le jour reste le même). */
+    #[Route('/nutrition/repas/{id}/heure', name: 'app_nutrition_time', methods: ['POST'], requirements: ['id' => '\d+'])]
+    public function changeTime(int $id, Request $request, #[MapRequestPayload] MealTimePayload $payload, MealRepository $repo, EntityManagerInterface $em): RedirectResponse
+    {
+        $this->requireCsrf($request);
+        // On filtre par utilisateur : impossible de modifier le repas d'un autre.
+        $meal = $repo->findOneBy(['id' => $id, 'user' => $this->user()]);
+        if ($meal === null) {
+            return $this->redirectToRoute('app_nutrition');
+        }
+
+        if (\DateTimeImmutable::createFromFormat('!H:i', $payload->time) === false) {
+            $this->addFlash('error', 'Heure invalide : utilisez le format HH:MM, par exemple 12:30.');
+        } else {
+            $meal->setEatenAt($this->parseEatenAt($meal->getEatenAt()->format('Y-m-d'), $payload->time));
+            $em->flush();
+            $this->addFlash('success', 'Heure du repas modifiée.');
+        }
+
+        return $this->redirectToRoute('app_nutrition');
+    }
+
+    /**
+     * Date et heure d'un repas saisies par l'utilisateur : jamais dans le futur, jamais plus de 30 jours en arrière.
+     * Sans heure valide : maintenant (si c'est aujourd'hui) ou midi.
+     */
+    private function parseEatenAt(string $date, string $time): \DateTimeImmutable
+    {
+        $now = new \DateTimeImmutable();
+        $today = $now->setTime(0, 0);
+        $day = \DateTimeImmutable::createFromFormat('!Y-m-d', $date);
+        if ($day === false || $day > $today || $day < $today->modify('-30 days')) {
+            $day = $today;
+        }
+
+        $clock = \DateTimeImmutable::createFromFormat('!H:i', $time);
+        if ($clock === false) {
+            return $day == $today ? $now : $day->setTime(12, 0);
+        }
+        $eatenAt = $day->setTime((int) $clock->format('H'), (int) $clock->format('i'));
+
+        return $eatenAt > $now ? $now : $eatenAt;
     }
 
     #[Route('/nutrition/repas/{id}/supprimer', name: 'app_nutrition_delete', methods: ['POST'], requirements: ['id' => '\d+'])]
