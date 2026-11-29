@@ -50,7 +50,9 @@ final class ChartBuilder
                     'title' => ($labels[$i] ?? '').' : '.number_format($v, 1, ',', ' ').$unit,
                 ];
             }
-            if ($i % max(1, (int) round($n / $labelCount)) === 0 || $i === $n - 1) {
+            // On saute un libellé s'il serait collé au dernier (sinon « 28/1129/11 »).
+            $step = max(1, (int) round($n / $labelCount));
+            if (($i % $step === 0 && ($n - 1 - $i) >= $step / 2) || $i === $n - 1) {
                 $xLabels[] = ['x' => round($x + $barW / 2, 1), 'label' => $labels[$i] ?? '', 'anchor' => $i === $n - 1 ? 'end' : 'middle'];
             }
         }
@@ -116,7 +118,9 @@ final class ChartBuilder
 
         $xLabels = [];
         foreach ($values as $i => $_) {
-            if ($i % max(1, (int) round($n / $labelCount)) === 0 || $i === $n - 1) {
+            // On saute un libellé s'il serait collé au dernier (sinon « 28/1129/11 »).
+            $step = max(1, (int) round($n / $labelCount));
+            if (($i % $step === 0 && ($n - 1 - $i) >= $step / 2) || $i === $n - 1) {
                 $xLabels[] = ['x' => $x($i), 'label' => $labels[$i] ?? '', 'anchor' => $i === count($values) - 1 ? 'end' : 'middle'];
             }
         }

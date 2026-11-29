@@ -102,4 +102,31 @@ final class AppExtension
     {
         return $value === null ? 'n/a' : number_format($value, $decimals, ',', ' ');
     }
+
+    /** Type d'activité Intervals.icu (anglais) traduit en français ; un type inconnu est affiché tel quel. */
+    #[AsTwigFilter('activity_type')]
+    public function activityType(?string $type): string
+    {
+        return match ($type) {
+            'Run' => 'Course à pied',
+            'TrailRun' => 'Trail',
+            'VirtualRun' => 'Course virtuelle',
+            'Hike' => 'Randonnée',
+            'Walk' => 'Marche',
+            'WeightTraining' => 'Musculation',
+            'Workout' => 'Entraînement',
+            'Crossfit' => 'CrossFit',
+            'Ride' => 'Vélo',
+            'VirtualRide' => 'Vélo virtuel',
+            'MountainBikeRide' => 'VTT',
+            'GravelRide' => 'Gravel',
+            'Swim' => 'Natation',
+            'Rowing' => 'Aviron',
+            'AlpineSki' => 'Ski alpin',
+            'NordicSki' => 'Ski de fond',
+            'BackcountrySki' => 'Ski de randonnée',
+            null, '' => 'Activité',
+            default => $type,
+        };
+    }
 }
