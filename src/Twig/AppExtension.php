@@ -129,4 +129,40 @@ final class AppExtension
             default => $type,
         };
     }
+
+    /** « il y a 5 min », « il y a 3 h »… (« jamais » si la date est absente) : pour l'interface d'administration. */
+    #[AsTwigFilter('ago')]
+    public function ago(?\DateTimeInterface $date): string
+    {
+        if ($date === null) {
+            return 'jamais';
+        }
+        $seconds = max(0, time() - $date->getTimestamp());
+
+        return match (true) {
+            $seconds < 60 => 'à l\'instant',
+            $seconds < 3600 => 'il y a '.intdiv($seconds, 60).' min',
+            $seconds < 86400 => 'il y a '.intdiv($seconds, 3600).' h',
+            $seconds < 86400 * 60 => 'il y a '.intdiv($seconds, 86400).' j',
+            default => 'il y a plus de 2 mois',
+        };
+    }
+
+    /** Taille lisible : 1 258 291 octets → « 1,2 Mo ». */
+    #[AsTwigFilter('bytes')]
+    public function bytes(int|float|null $size): string
+    {
+        if ($size === null) {
+            return 'n/a';
+        }
+        $units = ['o', 'Ko', 'Mo', 'Go', 'To'];
+        $i = 0;
+        $size = (float) $size;
+        while ($size >= 1024 && $i < count($units) - 1) {
+            $size /= 1024;
+            ++$i;
+        }
+
+        return number_format($size, $i === 0 ? 0 : 1, ',', ' ').' '.$units[$i];
+    }
 }

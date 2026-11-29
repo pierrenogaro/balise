@@ -12,7 +12,7 @@
 
     <h2>2. Quelles données sont traitées ?</h2>
     <ul>
-        <li><strong class="text-ink">Compte</strong> : prénom, adresse e-mail, mot de passe (stocké haché, jamais en clair), dates de création et de consentement.</li>
+        <li><strong class="text-ink">Compte</strong> : prénom, adresse e-mail, mot de passe (stocké haché, jamais en clair), dates de création et de consentement, dates de dernière connexion et de dernière activité.</li>
         <li><strong class="text-ink">Profil</strong> : poids, objectif, objectif sportif, ton du coach, fournisseur et modèle d'IA choisis.</li>
         <li><strong class="text-ink">Données de santé et de sport</strong> récupérées depuis votre compte Intervals.icu : sommeil, variabilité cardiaque (VFC), fréquence cardiaque de repos, SpO2, pas, poids, séances (durée, distance, dénivelé, fréquence cardiaque, charge, calories).</li>
         <li><strong class="text-ink">Bilans quotidiens</strong> : le court texte du « bilan du jour » (généré par l'IA ou par des règles simples), conservé tant que votre compte existe. Le bilan automatique du matin est <strong class="text-ink">désactivé par défaut</strong> : tant que vous ne l'activez pas, rien n'est envoyé chaque jour à un fournisseur d'IA.</li>
@@ -53,6 +53,7 @@
         <li>Connexion chiffrée (HTTPS) en production, mots de passe hachés, protection contre les tentatives répétées.</li>
         <li>Clés API chiffrées en base et jamais renvoyées à votre navigateur.</li>
         <li>Chaque utilisateur n'accède qu'à ses propres données.</li>
+        <li>Administration : l'administrateur du site voit les informations de compte (e-mail, prénom, dates d'inscription, de connexion et d'activité, état des connexions à Intervals.icu et à l'IA) et des statistiques (nombre d'éléments enregistrés). Il n'a <strong class="text-ink">pas accès</strong> au contenu de vos données de santé, de vos repas, de vos conversations avec le coach ni à vos clés. Ses actions (suspension, suppression de compte) sont consignées dans un journal.</li>
     </ul>
 
     <h2>8. Cookies</h2>

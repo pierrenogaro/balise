@@ -14,6 +14,8 @@ security:
         main:
             lazy: true
             provider: app_user_provider
+            # Refuse la connexion d'un compte suspendu (src/Security/UserChecker.php)
+            user_checker: App\Security\UserChecker
             form_login:
                 login_path: app_login
                 check_path: app_login
@@ -37,6 +39,8 @@ security:
         # Pages publiques : accueil, tutoriel, inscription, connexion, pages légales. Tout le reste exige une connexion.
         - { path: '^/(login|inscription|tuto|confidentialite|mentions-legales|cgu)$', roles: PUBLIC_ACCESS }
         - { path: '^/$', roles: PUBLIC_ACCESS }
+        # L'administration : réservée au rôle ROLE_ADMIN (en plus, chaque contrôleur admin le vérifie)
+        - { path: '^/admin', roles: ROLE_ADMIN }
         - { path: ^/, roles: ROLE_USER }
 
 when@test:

@@ -1,0 +1,21 @@
+{# Gabarit commun de l'administration : titre, onglets, rappel de confidentialité.
+   Les pages filles remplissent admin_title, admin_subtitle et admin_content. Variable : tab (dashboard | users | log | system) #}
+{% extends 'base.html.twig' %}
+{% import '_partials/_icons.html.twig' as ico %}
+{% set active = 'admin' %}
+{% block title %}Administration{% endblock %}
+{% block content %}
+<header class="reveal">
+    <p class="eyebrow">{{ ico.icon('admin', 16) }} Administration</p>
+    <h1 class="num t-page caps mt-1">{% block admin_title %}Tableau de bord{% endblock %}</h1>
+    <p class="muted mt-1">{% block admin_subtitle %}{% endblock %}</p>
+</header>
+{% include '_partials/_theme_tabs.html.twig' with {label: 'Administration', current: tab, items: [
+    {label: 'Tableau de bord', route: 'app_admin', key: 'dashboard'},
+    {label: 'Utilisateurs', route: 'app_admin_users', key: 'users'},
+    {label: 'Journal', route: 'app_admin_log', key: 'log'},
+    {label: 'Système', route: 'app_admin_system', key: 'system'},
+]} only %}
+<p class="banner banner-info mt-4" role="note">{{ ico.icon('privacy', 20) }}<span><strong>Confidentialité :</strong> cette interface montre les comptes et l'activité (qui, quand, combien d'éléments). Les données de santé des utilisateurs (mesures, repas, messages du coach, clés API) ne sont <strong>pas</strong> accessibles ici.</span></p>
+{% block admin_content %}{% endblock %}
+{% endblock %}

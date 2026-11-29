@@ -1,0 +1,32 @@
+{% extends 'admin/base.html.twig' %}
+{% block title %}Administration · Journal{% endblock %}
+{% block admin_title %}Journal{% endblock %}
+{% block admin_subtitle %}Qui a fait quoi dans l'administration (100 dernières actions).{% endblock %}
+{% block admin_content %}
+<div class="card mt-5 !p-0">
+    <div class="overflow-x-auto">
+        <table class="w-full t-small">
+            <caption class="sr-only">Journal des actions d'administration</caption>
+            <thead><tr class="text-left muted">
+                <th scope="col" class="p-3 font-semibold">Quand</th>
+                <th scope="col" class="p-3 font-semibold">Administrateur</th>
+                <th scope="col" class="p-3 font-semibold">Action</th>
+                <th scope="col" class="p-3 font-semibold">Compte concerné</th>
+            </tr></thead>
+            <tbody>
+            {% for l in logs %}
+                <tr class="border-t border-line">
+                    <td class="p-3 whitespace-nowrap">{{ l.createdAt|date('d/m/Y H:i') }}</td>
+                    <td class="p-3">{{ l.adminEmail }}</td>
+                    <td class="p-3 font-semibold">{{ l.action }}</td>
+                    <td class="p-3">{{ l.targetEmail ?? '–' }}</td>
+                </tr>
+            {% else %}
+                <tr><td colspan="4" class="p-4 muted">Aucune action d'administration pour le moment.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+<p class="subtle t-small mt-3">Le journal garde les e-mails en texte : il reste lisible même après la suppression d'un compte.</p>
+{% endblock %}

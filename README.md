@@ -76,6 +76,23 @@ Le tutoriel (vidéo d'1 minute avec le son + transcription en 4 étapes + guide 
 3. Créer une clé API chez le fournisseur d'IA de son choix (Anthropic, OpenAI, Google Gemini, Mistral) et fixer une limite de dépense.
 4. Balise → *Réglages → Connexions* → coller les clés → *Tester*.
 
+## Administration
+
+Une interface d'administration **faite à la main** (aucune librairie) est disponible sur `/admin` pour les comptes qui ont le rôle `ROLE_ADMIN` :
+
+- **Tableau de bord** : nombre d'utilisateurs, nouveaux, actifs aujourd'hui / 7 j / 30 j, comptes jamais connectés ou suspendus, connexions Intervals.icu et IA, erreurs de synchro, inscriptions par jour, volume de données.
+- **Utilisateurs** : liste avec recherche (e-mail, prénom), tri, pagination ; fiche d'un compte (dernière connexion et activité, consentements, état de la synchro, **nombre** d'éléments par type) ; actions : suspendre/réactiver, nommer/retirer admin, supprimer (en retapant l'e-mail).
+- **Journal** : qui a fait quoi dans l'administration. **Système** : versions, base de données, file de messages, dernière synchro.
+
+**Confidentialité** : l'admin voit les comptes et l'activité, jamais le contenu de santé (mesures, repas, messages du coach) ni les clés API. Tester : `AdminTest`.
+
+Nommer le premier administrateur (en ligne de commande, il n'y a pas d'autre porte d'entrée) :
+
+```bash
+php bin/console app:set-admin ton@email.fr            # donne le rôle
+php bin/console app:set-admin ton@email.fr --revoke   # le retire
+```
+
 ## Développement local
 
 ```bash

@@ -1,0 +1,82 @@
+{% extends 'admin/base.html.twig' %}
+{% import '_partials/_icons.html.twig' as ico %}
+{% block title %}Administration · {{ account.email }}{% endblock %}
+{% block admin_title %}{{ account.email }}{% endblock %}
+{% block admin_subtitle %}{{ account.first_name ? account.first_name ~ ' · ' : '' }}inscrit le {{ account.created_at|date('d/m/Y') }}{% endblock %}
+{% block admin_content %}
+{% set self = account.id == me.id %}
+<p class="mt-4"><a class="btn" href="{{ path('app_admin_users') }}">← Tous les utilisateurs</a></p>
+
+<section class="card mt-4" aria-labelledby="acc-title">
+    <h2 id="acc-title" class="num t-title caps">Compte</h2>
+    <p class="mt-2 flex flex-wrap gap-2">
+        {% if account.disabled_at %}<span class="badge badge-warning">Suspendu {{ account.disabled_at|ago }}</span>{% else %}<span class="badge badge-success">Actif</span>{% endif %}
+        {% if account.is_admin %}<span class="badge">Administrateur</span>{% endif %}
+        {% if self %}<span class="badge">C'est vous</span>{% endif %}
+    </p>
+    <dl class="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 t-small sm:grid-cols-3">
+        <div><dt class="muted">Identifiant</dt><dd class="font-semibold">#{{ account.id }}</dd></div>
+        <div><dt class="muted">Inscrit le</dt><dd class="font-semibold">{{ account.created_at|date('d/m/Y H:i') }}</dd></div>
+        <div><dt class="muted">Dernière activité</dt><dd class="font-semibold">{{ account.last_seen_at ? account.last_seen_at|date('d/m/Y H:i') ~ ' (' ~ account.last_seen_at|ago ~ ')' : 'jamais' }}</dd></div>
+        <div><dt class="muted">Dernière connexion</dt><dd class="font-semibold">{{ account.last_login_at ? account.last_login_at|date('d/m/Y H:i') : 'jamais' }}</dd></div>
+        <div><dt class="muted">CGU et confidentialité acceptées</dt><dd class="font-semibold">{{ account.terms_accepted_at ? account.terms_accepted_at|date('d/m/Y') : 'non' }}</dd></div>
+        <div><dt class="muted">Consentement données de santé</dt><dd class="font-semibold">{{ account.health_consent_at ? account.health_consent_at|date('d/m/Y') : 'non' }}</dd></div>
+    </dl>
+</section>
+
+<section class="card mt-4" aria-labelledby="conn-title">
+    <h2 id="conn-title" class="num t-title caps">Connexions</h2>
+    <dl class="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 t-small sm:grid-cols-3">
+        <div><dt class="muted">Intervals.icu</dt><dd class="font-semibold">{{ account.has_intervals ? 'connecté' : 'non connecté' }}</dd></div>
+        <div><dt class="muted">Fournisseur d'IA</dt><dd class="font-semibold">{{ account.has_ai ? 'clé enregistrée (' ~ account.ai_provider ~ ')' : 'aucune clé' }}</dd></div>
+        <div><dt class="muted">Bilan automatique</dt><dd class="font-semibold">{{ account.daily_report_enabled ? 'activé' : 'désactivé' }}</dd></div>
+        <div><dt class="muted">Dernière synchro réussie</dt><dd class="font-semibold">{{ account.last_synced_at ? account.last_synced_at|date('d/m/Y H:i') : 'jamais' }}</dd></div>
+        <div class="sm:col-span-2"><dt class="muted">État de la synchro</dt><dd class="font-semibold">{{ account.sync_status == 'ok' ? 'OK' : (account.sync_status == 'error' ? 'en erreur' : 'pas encore lancée') }}</dd></div>
+    </dl>
+    {% if account.sync_status == 'error' and account.last_error %}<p class="banner banner-warning mt-3">{{ ico.icon('warning', 20) }}<span><strong>Dernière erreur :</strong> {{ account.last_error }}</span></p>{% endif %}
+    <p class="subtle t-small mt-2">Les clés API ne sont jamais affichées : on sait seulement si elles existent.</p>
+</section>
+
+<section class="card mt-4" aria-labelledby="data-title">
+    <h2 id="data-title" class="num t-title caps">Données (nombre seulement)</h2>
+    <div class="mt-3 overflow-x-auto">
+        <table class="w-full t-small">
+            <caption class="sr-only">Nombre d'éléments par type de donnée pour ce compte</caption>
+            <tbody>
+            {% for c in counts %}
+                <tr class="border-t border-line first:border-t-0"><th scope="row" class="py-2 pr-3 text-left font-normal">{{ c.label }}</th><td class="py-2 text-right num">{{ c.count|num }}</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section class="card mt-4" aria-labelledby="act-title">
+    <h2 id="act-title" class="num t-title caps">Actions</h2>
+    {% if self %}
+        <p class="muted mt-2">C'est votre propre compte : vous ne pouvez ni le suspendre, ni vous retirer le rôle administrateur, ni le supprimer depuis ici.</p>
+    {% else %}
+    <div class="mt-3 flex flex-wrap gap-3">
+        <form method="post" action="{{ path('app_admin_user_suspend', {id: account.id}) }}">
+            <input type="hidden" name="_token" value="{{ csrf_token('app') }}">
+            <button class="btn {{ account.disabled_at ? '' : 'btn-danger' }}" type="submit">{{ account.disabled_at ? 'Réactiver le compte' : 'Suspendre le compte' }}</button>
+        </form>
+        <form method="post" action="{{ path('app_admin_user_admin', {id: account.id}) }}">
+            <input type="hidden" name="_token" value="{{ csrf_token('app') }}">
+            <button class="btn" type="submit">{{ account.is_admin ? 'Retirer le rôle administrateur' : 'Nommer administrateur' }}</button>
+        </form>
+    </div>
+    <p class="subtle t-small mt-2">Un compte suspendu ne peut plus se connecter et sa session en cours est coupée. Il n'est pas supprimé.</p>
+
+    <details class="mt-5 border-t border-line pt-4">
+        <summary class="btn btn-danger inline-flex cursor-pointer">Supprimer ce compte…</summary>
+        <form method="post" action="{{ path('app_admin_user_delete', {id: account.id}) }}" class="mt-3 space-y-3">
+            <input type="hidden" name="_token" value="{{ csrf_token('app') }}">
+            <p class="t-small font-semibold">Action définitive : le compte et toutes ses données sont effacés (comme dans les réglages de l'utilisateur).</p>
+            <div><label for="confirm" class="label">Retapez l'e-mail du compte pour confirmer</label><input id="confirm" class="field" name="confirm" autocomplete="off" required placeholder="{{ account.email }}"></div>
+            <button class="btn btn-danger-solid" type="submit">Supprimer définitivement</button>
+        </form>
+    </details>
+    {% endif %}
+</section>
+{% endblock %}

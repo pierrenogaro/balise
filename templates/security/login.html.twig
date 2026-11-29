@@ -30,7 +30,14 @@
             <p class="muted mt-2">Connectez-vous pour retrouver votre préparation.</p>
 
             <form method="post" class="mt-8 space-y-5" novalidate>
-                {% if error %}{{ m.banner('danger', 'error', 'Identifiants invalides, ou trop de tentatives. Vérifiez votre e-mail et votre mot de passe, ou réessayez dans une minute.') }}{% endif %}
+                {% if error %}
+                    {# Compte suspendu : on le dit clairement (on ne révèle rien de plus que « suspendu », et seulement après un mot de passe correct). Sinon, message volontairement vague. #}
+                    {% if error.messageKey == 'Ce compte est suspendu. Contactez l\'administrateur du site.' %}
+                        {{ m.banner('danger', 'error', 'Ce compte est suspendu. Contactez l\'administrateur du site.') }}
+                    {% else %}
+                        {{ m.banner('danger', 'error', 'Identifiants invalides, ou trop de tentatives. Vérifiez votre e-mail et votre mot de passe, ou réessayez dans une minute.') }}
+                    {% endif %}
+                {% endif %}
                 <div>
                     <label for="username" class="label">Adresse e-mail</label>
                     <input id="username" class="field" type="email" name="_username" value="{{ last_username }}" autocomplete="username" required autofocus {{ error ? 'aria-invalid="true"' : '' }}>

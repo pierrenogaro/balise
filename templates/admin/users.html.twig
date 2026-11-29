@@ -1,0 +1,71 @@
+{% extends 'admin/base.html.twig' %}
+{% import '_partials/_icons.html.twig' as ico %}
+{% block title %}Administration · Utilisateurs{% endblock %}
+{% block admin_title %}Utilisateurs{% endblock %}
+{% block admin_subtitle %}{{ total }} compte{{ total > 1 ? 's' : '' }}{{ q ? ' pour « ' ~ q ~ ' »' : '' }}.{% endblock %}
+{% block admin_content %}
+{# Recherche + tri : un simple formulaire GET (l'adresse garde la recherche, on peut la partager ou la mettre en favori) #}
+<form method="get" action="{{ path('app_admin_users') }}" class="mt-5 flex flex-wrap items-end gap-3" role="search">
+    <div class="min-w-[14rem] flex-1"><label for="q" class="label">Rechercher (e-mail ou prénom)</label><input id="q" class="field" type="search" name="q" value="{{ q }}" maxlength="100" placeholder="pierre@…"></div>
+    <div>
+        <label for="tri" class="label">Trier par</label>
+        <select id="tri" name="tri" class="field">
+            {% for key, label in {inscription: 'Inscription (récente)', activite: 'Dernière activité', connexion: 'Dernière connexion', email: 'E-mail (A → Z)'} %}<option value="{{ key }}" {{ sort == key ? 'selected' : '' }}>{{ label }}</option>{% endfor %}
+        </select>
+    </div>
+    <button class="btn btn-primary" type="submit">Rechercher</button>
+    {% if q %}<a class="btn" href="{{ path('app_admin_users') }}">Effacer</a>{% endif %}
+</form>
+
+<div class="card mt-4 !p-0">
+    <div class="overflow-x-auto">
+        <table class="w-full t-small">
+            <caption class="sr-only">Liste des utilisateurs</caption>
+            <thead><tr class="text-left muted">
+                <th scope="col" class="p-3 font-semibold">Compte</th>
+                <th scope="col" class="p-3 font-semibold">Inscrit</th>
+                <th scope="col" class="p-3 font-semibold">Dernière activité</th>
+                <th scope="col" class="p-3 font-semibold">Dernière connexion</th>
+                <th scope="col" class="p-3 font-semibold">Connexions</th>
+                <th scope="col" class="p-3 font-semibold">Statut</th>
+            </tr></thead>
+            <tbody>
+            {% for u in rows %}
+                <tr class="border-t border-line">
+                    <th scope="row" class="p-3 text-left">
+                        <a class="inline-flex min-h-[44px] flex-col justify-center underline" href="{{ path('app_admin_user', {id: u.id}) }}">
+                            <span class="font-semibold">{{ u.email }}</span>
+                            {% if u.first_name %}<span class="muted font-normal no-underline">{{ u.first_name }}</span>{% endif %}
+                        </a>
+                    </th>
+                    <td class="p-3 whitespace-nowrap">{{ u.created_at|date('d/m/Y') }}</td>
+                    <td class="p-3 whitespace-nowrap" title="{{ u.last_seen_at ? u.last_seen_at|date('d/m/Y H:i') : '' }}">{{ u.last_seen_at|ago }}</td>
+                    <td class="p-3 whitespace-nowrap" title="{{ u.last_login_at ? u.last_login_at|date('d/m/Y H:i') : '' }}">{{ u.last_login_at|ago }}</td>
+                    <td class="p-3">
+                        <span class="flex flex-wrap gap-1">
+                            <span class="badge {{ u.has_intervals ? 'badge-success' : '' }}">Intervals {{ u.has_intervals ? '✓' : '–' }}</span>
+                            <span class="badge {{ u.has_ai ? 'badge-success' : '' }}">IA {{ u.has_ai ? '✓' : '–' }}</span>
+                            {% if u.sync_status == 'error' %}<span class="badge badge-warning">Synchro en erreur</span>{% endif %}
+                        </span>
+                    </td>
+                    <td class="p-3">
+                        {% if u.disabled_at %}<span class="badge badge-warning">Suspendu</span>{% else %}<span class="badge badge-success">Actif</span>{% endif %}
+                        {% if u.is_admin %}<span class="badge">Admin</span>{% endif %}
+                    </td>
+                </tr>
+            {% else %}
+                <tr><td colspan="6" class="p-4 muted">Aucun compte ne correspond{{ q ? ' à « ' ~ q ~ ' »' : '' }}.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% if pages > 1 %}
+<nav class="mt-4 flex flex-wrap items-center gap-3" aria-label="Pagination">
+    {% if page > 1 %}<a class="btn" href="{{ path('app_admin_users', {q: q, tri: sort, page: page - 1}) }}">← Précédent</a>{% endif %}
+    <span class="t-small muted">Page {{ page }} sur {{ pages }}</span>
+    {% if page < pages %}<a class="btn" href="{{ path('app_admin_users', {q: q, tri: sort, page: page + 1}) }}">Suivant →</a>{% endif %}
+</nav>
+{% endif %}
+{% endblock %}

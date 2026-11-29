@@ -47,6 +47,7 @@
             <div class="flex-1 md:hidden"></div>
             <span data-sync-target="pill" hidden class="trend"><span class="inline-block animate-spin">{{ ico.icon('sync', 16) }}</span> Synchronisation…</span>
             <a href="{{ path('app_settings') }}#profil" class="btn icon-btn hidden lg:inline-flex" aria-label="Mon profil">{{ ico.icon('profile', 22) }}</a>
+            {% if is_granted('ROLE_ADMIN') %}<a href="{{ path('app_admin') }}" class="btn icon-btn" aria-label="Administration" {{ active|default('') == 'admin' ? 'aria-current="page"' : '' }}>{{ ico.icon('admin', 22) }}</a>{% endif %}
             <a href="{{ path('app_settings') }}" class="btn icon-btn" aria-label="Réglages" {{ active|default('') == 'settings' ? 'aria-current="page"' : '' }}>{{ ico.icon('settings', 22) }}</a>
         </div>
     </header>
