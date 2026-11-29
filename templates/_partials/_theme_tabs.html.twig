@@ -1,0 +1,5 @@
+{# Onglets d'un thème (ex. Sport : Outdoor / Musculation / Historique).
+   Variables : label (nom lu par les lecteurs d'écran), items [{label, route, key}], current (la key de l'onglet ouvert) #}
+<div class="tabs mt-6" role="tablist" aria-label="{{ label }}">
+    {% for t in items %}<a role="tab" href="{{ path(t.route) }}" class="tab" aria-selected="{{ t.key == current ? 'true' : 'false' }}">{{ t.label }}</a>{% endfor %}
+</div>

@@ -1,0 +1,11 @@
+{# Une carte « titre + graphique ».
+   Variables : id, title, type (bars | line), charts, summary (texte pour lecteurs d'écran),
+   facultatif : note (texte à droite du titre, ex. la moyenne), hint (petite phrase sous le graphique), wide (pleine largeur) #}
+<section class="card {{ wide|default(false) ? 'lg:col-span-2' : '' }}" aria-labelledby="{{ id }}">
+    <div class="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 id="{{ id }}" class="num t-title caps">{{ title }}</h2>
+        {% if note|default('') %}<p class="t-small muted">{{ note }}</p>{% endif %}
+    </div>
+    <div class="mt-3">{% include '_partials/_chart_responsive.html.twig' with {type: type, charts: charts, summary: summary} only %}</div>
+    {% if hint|default('') %}<p class="subtle t-small mt-2">{{ hint }}</p>{% endif %}
+</section>

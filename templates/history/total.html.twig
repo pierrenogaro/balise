@@ -1,0 +1,34 @@
+{% extends 'base.html.twig' %}
+{% import '_partials/_icons.html.twig' as ico %}
+{% set active = '' %}
+{% block title %}Historique total{% endblock %}
+{% block content %}
+{% include '_partials/_pagehead.html.twig' with {title: 'Historique total', subtitle: 'Sommeil, sport, musculation et repas, jour par jour.', photo: '/images/hike.webp', alt: 'Un randonneur avance sur un sentier de crête'} only %}
+
+{% include '_partials/_period_chips.html.twig' with {route: 'app_history', days: days, ranges: ranges} only %}
+<p class="muted t-small mt-3">{{ withData }} jour{{ withData > 1 ? 's' : '' }} avec des données sur {{ days }}. Touchez un jour pour voir son détail. Une valeur « n/a » signifie que la donnée n'est pas disponible, pas qu'elle vaut zéro.</p>
+
+{# Vue d'ensemble : un graphique par thème, sur la période choisie #}
+<div class="mt-5 grid gap-4 lg:grid-cols-2">
+    {% include 'history/_chart_card.html.twig' with {id: 'h-sleep', title: 'Sommeil', type: 'bars', charts: sleep.charts, wide: true,
+        note: 'Moyenne ' ~ (sleep.avg is not null ? sleep.avg|num(1) ~ ' h' : 'n/a') ~ ' · cible ' ~ sleepTarget|num(2) ~ ' h',
+        hint: 'Les barres ambre signalent les nuits de moins de 6 h 30.',
+        summary: 'Durée de sommeil par nuit sur ' ~ days ~ ' jours'} only %}
+    {% include 'history/_chart_card.html.twig' with {id: 'h-hrv', title: 'VFC', type: 'line', charts: hrv.charts,
+        note: 'Moyenne ' ~ (hrv.avg is not null ? hrv.avg|num ~ ' ms' : 'n/a'),
+        summary: 'Variabilité cardiaque par jour sur ' ~ days ~ ' jours'} only %}
+    {% include 'history/_chart_card.html.twig' with {id: 'h-rhr', title: 'FC au repos', type: 'line', charts: rhr.charts,
+        note: 'Moyenne ' ~ (rhr.avg is not null ? rhr.avg|num ~ ' bpm' : 'n/a'),
+        summary: 'Fréquence cardiaque de repos par jour sur ' ~ days ~ ' jours'} only %}
+    {% include 'history/_chart_card.html.twig' with {id: 'h-load', title: 'Charge d\'entraînement', type: 'line', charts: load.charts,
+        note: 'Moyenne ' ~ (load.avg is not null ? load.avg|num : 'n/a') ~ ' par jour d\'entraînement',
+        summary: 'Charge d\'entraînement par jour sur ' ~ days ~ ' jours'} only %}
+    {% include 'history/_chart_card.html.twig' with {id: 'h-kcal', title: 'Calories estimées', type: 'line', charts: kcal.charts,
+        note: 'Moyenne ' ~ (kcal.avg is not null ? kcal.avg|round ~ ' kcal' : 'n/a') ~ ' par jour renseigné',
+        hint: 'Les jours sans repas sont laissés vides.',
+        summary: 'Calories estimées par jour sur ' ~ days ~ ' jours, les jours sans repas sont omis'} only %}
+</div>
+
+<h2 class="num t-title caps mt-8">Jour par jour</h2>
+{% include 'history/_day_rows.html.twig' with {rows: rows} only %}
+{% endblock %}

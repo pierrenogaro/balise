@@ -2,18 +2,27 @@
 {% import '_partials/_macros.html.twig' as m %}
 {% import '_partials/_icons.html.twig' as ico %}
 {% set active = 'sport' %}
-{% block title %}Activité sportive{% endblock %}
+{% block title %}Outdoor{% endblock %}
 {% block content %}
-{% include '_partials/_pagehead.html.twig' with {title: 'Activité sportive', subtitle: 'Votre semaine en mouvement.', photo: '/images/sport-ridge.webp', alt: 'Une cordée progresse sur une arête enneigée'} only %}
+{% include '_partials/_pagehead.html.twig' with {title: 'Outdoor', subtitle: 'Trail, rando, vélo… votre semaine en mouvement.', photo: '/images/sport-ridge.webp', alt: 'Une cordée progresse sur une arête enneigée'} only %}
 {% include 'sport/_tabs.html.twig' %}
 
 {% if not hasData %}
     <section class="card mt-6 py-10 text-center">
-        <h2 class="num t-title caps">Pas encore de séance enregistrée.</h2>
-        <p class="muted mt-2">Connectez votre compte Intervals.icu pour retrouver vos activités ici.</p>
+        <h2 class="num t-title caps">Pas encore de sortie enregistrée.</h2>
+        <p class="muted mt-2">Connectez votre compte Intervals.icu pour retrouver vos sorties ici. Votre musculation se trouve dans l'onglet Musculation.</p>
         <a class="btn btn-primary mt-5" href="{{ path('app_settings') }}#connexions">Connecter Intervals.icu</a>
     </section>
 {% else %}
+{# Filtre par sport : « Tous » + les sports présents dans vos données (affiché seulement s'il y a plusieurs sports) #}
+{% if sports|length > 1 %}
+<nav class="mt-4" aria-label="Filtrer par sport">
+    <ul class="flex flex-wrap gap-2">
+        <li><a class="chip no-underline" href="{{ path('app_sport') }}" {{ sport is null ? 'aria-current="true"' : '' }}>Tous</a></li>
+        {% for s in sports %}<li><a class="chip no-underline" href="{{ path('app_sport', {sport: s.type}) }}" {{ s.type == sport ? 'aria-current="true"' : '' }}>{{ s.type|activity_type }} · {{ s.count }}</a></li>{% endfor %}
+    </ul>
+</nav>
+{% endif %}
 {% if hasStravaLimited %}
     <div class="mt-6">{{ m.banner('warning', 'warning', '<strong>Certaines séances n\'ont que leur date.</strong> Elles ont été importées via Strava, qui ne transmet pas les détails. Connectez votre montre directement à Intervals.icu (voir le <a class="underline" href="' ~ path('app_tuto') ~ '">tutoriel</a>) pour retrouver distance, dénivelé et fréquence cardiaque.') }}</div>
 {% endif %}

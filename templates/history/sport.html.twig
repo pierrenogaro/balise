@@ -1,0 +1,80 @@
+{% extends 'base.html.twig' %}
+{% import '_partials/_macros.html.twig' as m %}
+{% import '_partials/_icons.html.twig' as ico %}
+{% set active = 'sport' %}
+{% block title %}Historique du sport{% endblock %}
+{% block content %}
+{% include '_partials/_pagehead.html.twig' with {title: 'Sport', subtitle: 'Vos sorties et votre musculation, jour après jour.', photo: '/images/sport-ridge.webp', alt: 'Une cordée progresse sur une arête enneigée'} only %}
+{% include 'sport/_tabs.html.twig' with {tab: 'history'} %}
+{% include '_partials/_period_chips.html.twig' with {route: 'app_history_sport', days: days, ranges: ranges} only %}
+{% include '_partials/_history_total_link.html.twig' %}
+
+<section class="mt-5" aria-label="Totaux de la période">
+    <div class="stats cols-4">
+        {{ m.stat('Séances', sessions, '', null, 'sport') }}
+        {{ m.stat('Durée', seconds is not null ? seconds|duration : 'n/a', '', null, 'duration') }}
+        {{ m.stat('Distance', distance is not null ? (distance / 1000)|num(1) : 'n/a', 'km', null, 'distance') }}
+        {{ m.stat('Jours de musculation', strengthDays, '', null, 'strength') }}
+    </div>
+    <p class="subtle t-small mt-2">Totaux sur {{ days }} jours. Seules les valeurs connues sont additionnées.</p>
+</section>
+
+<div class="mt-5 grid gap-4 lg:grid-cols-2">
+    {% include 'history/_chart_card.html.twig' with {id: 'h-duration', title: 'Durée d\'entraînement', type: 'line', charts: duration.charts,
+        note: 'Moyenne ' ~ (duration.avg is not null ? duration.avg|num(1) ~ ' h' : 'n/a') ~ ' par jour d\'entraînement',
+        summary: 'Durée d\'entraînement par jour sur ' ~ days ~ ' jours'} only %}
+    {% include 'history/_chart_card.html.twig' with {id: 'h-load', title: 'Charge d\'entraînement', type: 'line', charts: load.charts,
+        note: 'Moyenne ' ~ (load.avg is not null ? load.avg|num : 'n/a') ~ ' par jour d\'entraînement',
+        summary: 'Charge d\'entraînement par jour sur ' ~ days ~ ' jours'} only %}
+</div>
+
+<section class="mt-8" aria-labelledby="days-title">
+    <h2 id="days-title" class="num t-title caps">Jour par jour</h2>
+    {% if rows %}
+    <div class="faq mt-3 divide-y divide-line border-y border-line bg-surface">
+        {% for r in rows %}
+            <details class="px-4" {{ loop.first ? 'open' : '' }}>
+                <summary class="!min-h-[64px] !items-start !py-3 md:!items-center">
+                    <span class="min-w-[7.5rem]"><span class="num t-title">{{ r.date|date('d/m') }}</span><span class="muted t-small block font-normal first-letter:uppercase">{{ r.date|format_day }}</span></span>
+                    <span class="flex flex-1 flex-wrap items-center gap-x-4 gap-y-1 t-small font-normal">
+                        {% if r.outdoor %}<span class="flex items-center gap-1 font-semibold">{{ ico.icon('sport', 16) }}{{ r.outdoor|length }} sortie{{ r.outdoor|length > 1 ? 's' : '' }}</span>{% endif %}
+                        {% if r.strengthSessions or r.sets %}<span class="flex items-center gap-1">{{ ico.icon('strength', 16) }}Musculation</span>{% endif %}
+                        {% if r.durationHours is not null %}<span class="flex items-center gap-1">{{ ico.icon('duration', 16) }}{{ (r.durationHours * 3600)|round|duration }}</span>{% endif %}
+                    </span>
+                    {{ ico.icon('chevron-down', 20) }}
+                </summary>
+                <div class="space-y-4 pb-5">
+                    {% if r.activities %}
+                    <ul class="divided">
+                        {% for a in r.activities %}
+                            <li class="py-3 first:pt-0">
+                                <p class="font-semibold">{{ a.name ?? (a.type|activity_type) }} <span class="badge">{{ a.type|activity_type }}</span></p>
+                                {% if a.stravaLimited %}
+                                    <p class="muted t-small mt-1">Séance importée via Strava : Intervals.icu n'en transmet que la date.</p>
+                                {% else %}
+                                    <p class="muted t-small mt-1">{{ a.movingTime|duration }}{% if a.distance is not null and a.distance > 0 %} · {{ (a.distance / 1000)|num(1) }} km{% endif %}{% if a.elevationGain is not null and a.elevationGain > 0 %} · +{{ a.elevationGain|num }} m{% endif %}{% if a.avgHr is not null %} · {{ a.avgHr|num }} bpm{% endif %}{% if a.trainingLoad is not null %} · charge {{ a.trainingLoad|num }}{% endif %}</p>
+                                {% endif %}
+                            </li>
+                        {% endfor %}
+                    </ul>
+                    {% endif %}
+                    {% if r.sets %}
+                    <div>
+                        <h3 class="num t-title caps">Séries de musculation</h3>
+                        <ul class="mt-2 divided">
+                            {% for exercise, list in r.sets %}
+                                <li class="py-2 first:pt-0"><span class="font-semibold">{{ exercise }}</span> · {% for s in list %}{{ s.reps }} × {{ s.weightKg > 0 ? s.weightKg|num(1) ~ ' kg' : 'poids du corps' }}{{ loop.last ? '' : ', ' }}{% endfor %}</li>
+                            {% endfor %}
+                        </ul>
+                        {% if r.volume > 0 %}<p class="subtle t-small mt-2">Volume soulevé : {{ (r.volume / 1000)|num(1) }} t</p>{% endif %}
+                    </div>
+                    {% endif %}
+                </div>
+            </details>
+        {% endfor %}
+    </div>
+    {% else %}
+        <p class="muted mt-3">Aucune séance sur cette période. Connectez votre montre dans les <a class="underline" href="{{ path('app_settings') }}#connexions">réglages</a>, ou <a class="underline" href="{{ path('app_strength') }}">ajoutez une série de musculation</a>.</p>
+    {% endif %}
+</section>
+{% endblock %}

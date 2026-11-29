@@ -57,7 +57,7 @@ final class AppFlowTest extends WebTestCase
     /** @dataProvider */
     public static function privatePages(): iterable
     {
-        foreach (['/app', '/recup', '/sport', '/sport/muscu', '/nutrition', '/coach', '/reglages', '/reglages/export', '/journal'] as $url) {
+        foreach (['/app', '/recup', '/sport', '/sport/muscu', '/nutrition', '/coach', '/reglages', '/reglages/export', '/historique', '/recup/historique', '/sport/historique', '/nutrition/historique'] as $url) {
             yield $url => [$url];
         }
     }
@@ -346,7 +346,7 @@ final class AppFlowTest extends WebTestCase
         $em->flush();
 
         $this->client->loginUser($user);
-        $crawler = $this->client->request('GET', '/journal?jours=30');
+        $crawler = $this->client->request('GET', '/historique?jours=30');
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('body', '1 jour avec des données sur 30');
         self::assertSelectorTextContains('body', 'Rien de synchronisé ce jour-là');
@@ -354,7 +354,7 @@ final class AppFlowTest extends WebTestCase
         self::assertSelectorTextContains('body', 'n/a'); // FC de repos absente : n/a, pas 0
         self::assertCount(1, $crawler->filter('details'));
 
-        $this->client->request('GET', '/journal?jours=7'); // période inconnue : retombe sur 30 jours
+        $this->client->request('GET', '/historique?jours=7'); // période inconnue : retombe sur 30 jours
         self::assertSelectorTextContains('body', 'sur 30');
     }
 
@@ -432,6 +432,76 @@ final class AppFlowTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('main', 'a besoin de votre clé API d\'IA');
         self::assertSelectorExists('button[data-meal-target="analyzeButton"][disabled]');
+    }
+
+    /** L'ancienne adresse /journal redirige vers /historique en gardant la période choisie. */
+    public function testOldJournalAddressRedirectsToHistory(): void
+    {
+        $this->client->loginUser($this->createUser());
+
+        $this->client->request('GET', '/journal?jours=60');
+
+        self::assertResponseRedirects('/historique?jours=60', 301);
+    }
+
+    /** Chaque thème a son historique, avec ses propres données et un bouton vers l'Historique total. */
+    public function testThemeHistoriesShowTheirOwnDataAndLinkToTheTotalHistory(): void
+    {
+        $user = $this->createUser();
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $yesterday = new \DateTimeImmutable('-1 day 08:00');
+        $em->persist((new \App\Entity\WellnessDay($user, new \DateTimeImmutable('-1 day')))->hydrate(['sleepSecs' => 7 * 3600, 'hrv' => 61]));
+        $em->persist((new \App\Entity\Meal($user, 'Porridge du matin', $yesterday))->setMacros(450, 15, 70, 10, null));
+        $em->persist((new \App\Entity\Activity($user, 'a1', $yesterday))->hydrate(['type' => 'TrailRun', 'name' => 'Sortie du matin', 'moving_time' => 3600]));
+        $em->persist(new \App\Entity\WorkoutSet($user, new \DateTimeImmutable('-1 day'), 'Squat', 8, 80.0));
+        $em->flush();
+        $this->client->loginUser($user);
+
+        $expectations = [
+            '/recup/historique' => 'Nuit par nuit',
+            '/sport/historique' => 'Sortie du matin',
+            '/nutrition/historique' => 'Porridge du matin',
+        ];
+        foreach ($expectations as $url => $text) {
+            $this->client->request('GET', $url);
+            self::assertResponseIsSuccessful($url);
+            self::assertSelectorTextContains('main', $text);
+            self::assertSelectorExists('main a[href="/historique"]', "$url doit proposer l'Historique total");
+        }
+
+        // Le sport liste aussi les séries de musculation ; la nutrition ne montre PAS le sport (chaque thème garde sa partie).
+        $this->client->request('GET', '/sport/historique');
+        self::assertSelectorTextContains('main', 'Squat');
+        $this->client->request('GET', '/nutrition/historique');
+        self::assertSelectorTextNotContains('main', 'Sortie du matin');
+    }
+
+    /** L'onglet Outdoor ne montre pas la musculation et propose un filtre par sport. */
+    public function testOutdoorTabHidesStrengthAndFiltersBySport(): void
+    {
+        $user = $this->createUser();
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $em->persist((new \App\Entity\Activity($user, 'o1', new \DateTimeImmutable('-1 day 08:00')))->hydrate(['type' => 'TrailRun', 'name' => 'Sortie trail', 'moving_time' => 3600]));
+        $em->persist((new \App\Entity\Activity($user, 'o2', new \DateTimeImmutable('-2 days 08:00')))->hydrate(['type' => 'Ride', 'name' => 'Sortie vélo', 'moving_time' => 5400]));
+        $em->persist((new \App\Entity\Activity($user, 'o3', new \DateTimeImmutable('-3 days 08:00')))->hydrate(['type' => 'WeightTraining', 'name' => 'Séance de gainage', 'moving_time' => 2400]));
+        $em->flush();
+        $this->client->loginUser($user);
+
+        $crawler = $this->client->request('GET', '/sport');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('main', 'Sortie trail');
+        self::assertSelectorTextContains('main', 'Sortie vélo');
+        self::assertSelectorTextNotContains('main', 'Séance de gainage');
+        self::assertCount(3, $crawler->filter('nav[aria-label="Filtrer par sport"] a'), 'Tous + Trail + Vélo');
+
+        $this->client->request('GET', '/sport?sport=Ride');
+        self::assertSelectorTextContains('main', 'Sortie vélo');
+        self::assertSelectorTextNotContains('main', 'Sortie trail');
+        self::assertSelectorTextContains('a.chip[aria-current="true"]', 'Vélo');
+
+        $this->client->request('GET', '/sport?sport=Inconnu'); // sport inconnu : on retombe sur « Tous »
+        self::assertSelectorTextContains('main', 'Sortie trail');
+        self::assertSelectorTextContains('main', 'Sortie vélo');
     }
 
     /** Les types d'activité venant d'Intervals.icu (anglais) sont affichés en français ; un type inconnu reste lisible. */

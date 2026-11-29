@@ -1,0 +1,6 @@
+{# Bouton « Historique total » : le récap de tous les thèmes, jour par jour. Placé dans l'historique de chaque thème. #}
+{% import '_partials/_icons.html.twig' as ico %}
+<p class="mt-4 flex flex-wrap items-center gap-3">
+    <a class="btn" href="{{ path('app_history') }}">{{ ico.icon('calendar', 20) }} Historique total</a>
+    <span class="t-small muted">Sommeil, sport, musculation et repas, jour par jour.</span>
+</p>

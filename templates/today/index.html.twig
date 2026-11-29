@@ -13,7 +13,7 @@
     <p class="muted mt-1"><span class="inline-block first-letter:uppercase">{{ dateLabel }}</span>{% if app.user.firstName %} · Bonjour {{ app.user.firstName }}{% endif %}</p>
 </header>
 
-<p class="mt-3"><a class="btn" href="{{ path('app_journal') }}">{{ ico.icon('calendar', 20) }} Historique</a></p>
+<p class="mt-3"><a class="btn" href="{{ path('app_history') }}">{{ ico.icon('calendar', 20) }} Historique total</a></p>
 
 <div class="mt-4 space-y-3">
     {% if demo %}{{ m.banner('info', 'info', 'Ce sont des <strong>données de démonstration</strong>. Connectez votre montre via Intervals.icu dans les <a class="underline" href="' ~ path('app_settings') ~ '#connexions">réglages</a> pour voir vos vraies données.') }}{% endif %}

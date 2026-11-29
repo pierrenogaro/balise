@@ -1,21 +1,6 @@
-{% extends 'base.html.twig' %}
+{# Le détail jour par jour de l'Historique total : une ligne dépliable par jour, tous thèmes réunis.
+   Variable : rows (liste de DayRecap, du plus récent au plus ancien) #}
 {% import '_partials/_icons.html.twig' as ico %}
-{% set active = '' %}
-{% block title %}Historique{% endblock %}
-{% block content %}
-{% include '_partials/_pagehead.html.twig' with {title: 'Historique', subtitle: 'Votre progression, jour après jour.', photo: '/images/hike.webp', alt: 'Un randonneur avance sur un sentier de crête'} only %}
-
-<div class="tabs mt-6" role="tablist" aria-label="Période affichée">
-    {% for r in ranges %}<a role="tab" class="tab" href="{{ path('app_journal', {jours: r}) }}" aria-selected="{{ r == days ? 'true' : 'false' }}">{{ r }} jours</a>{% endfor %}
-</div>
-<p class="muted t-small mt-3">{{ withData }} jour{{ withData > 1 ? 's' : '' }} avec des données sur {{ days }}. Touchez un jour pour voir son détail. Une valeur « n/a » signifie que la donnée n'est pas disponible, pas qu'elle vaut zéro.</p>
-
-<section class="card mt-5" aria-labelledby="calories-title">
-    <h2 id="calories-title" class="num t-title caps">Calories par jour</h2>
-    <p class="t-small muted mt-1">Estimations des repas enregistrés sur les {{ days }} derniers jours. Les jours sans repas sont laissés vides. {% if calorieAverage is not null %}Moyenne des jours renseignés : {{ calorieAverage|round }} kcal.{% endif %}</p>
-    <div class="mt-3">{% include '_partials/_chart_responsive.html.twig' with {type: 'line', charts: calorieCharts, summary: 'Calories estimées par jour sur les ' ~ days ~ ' derniers jours, les jours sans repas sont omis'} only %}</div>
-</section>
-
 <div class="faq mt-4 divide-y divide-line border-y border-line bg-surface">
     {% for r in rows %}
         {% set w = r.wellness %}
@@ -107,4 +92,3 @@
         {% endif %}
     {% endfor %}
 </div>
-{% endblock %}

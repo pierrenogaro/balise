@@ -1,0 +1,7 @@
+{# Choix de la période d'un historique (30, 60 ou 90 jours).
+   Variables : route (nom de la route), days (période affichée), ranges (liste des périodes) #}
+<nav class="mt-4" aria-label="Période affichée">
+    <ul class="flex flex-wrap gap-2">
+        {% for r in ranges %}<li><a class="chip no-underline" href="{{ path(route, {jours: r}) }}" {{ r == days ? 'aria-current="true"' : '' }}>{{ r }} jours</a></li>{% endfor %}
+    </ul>
+</nav>

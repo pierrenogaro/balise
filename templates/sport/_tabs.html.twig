@@ -1,5 +1,6 @@
-<div class="tabs mt-6" role="tablist" aria-label="Sport">
-    <a role="tab" href="{{ path('app_sport') }}" class="tab" aria-selected="{{ tab == 'sessions' ? 'true' : 'false' }}">Activités</a>
-    <a role="tab" href="{{ path('app_strength') }}" class="tab" aria-selected="{{ tab == 'strength' ? 'true' : 'false' }}">Musculation</a>
-    <a role="tab" href="{{ path('app_journal') }}" class="tab" aria-selected="false">Historique</a>
-</div>
+{# Onglets de la section Sport. Variable : tab (outdoor | strength | history) #}
+{% include '_partials/_theme_tabs.html.twig' with {label: 'Sport', current: tab, items: [
+    {label: 'Outdoor', route: 'app_sport', key: 'outdoor'},
+    {label: 'Musculation', route: 'app_strength', key: 'strength'},
+    {label: 'Historique', route: 'app_history_sport', key: 'history'},
+]} only %}

@@ -1,0 +1,47 @@
+{% extends 'base.html.twig' %}
+{% import '_partials/_icons.html.twig' as ico %}
+{% set active = 'nutrition' %}
+{% block title %}Historique de la nutrition{% endblock %}
+{% block content %}
+{% include '_partials/_pagehead.html.twig' with {title: 'Nutrition', subtitle: 'Vos repas et vos apports, jour après jour.', photo: '/images/breakfast-mountain.webp', alt: 'Une main tient une assiette de fromage et d\'œuf dur, des montagnes boisées derrière', focal: 'bottom'} only %}
+{% include '_partials/_theme_tabs.html.twig' with {label: 'Nutrition', current: 'history', items: [
+    {label: 'Aujourd\'hui', route: 'app_nutrition', key: 'today'},
+    {label: 'Historique', route: 'app_history_nutrition', key: 'history'},
+]} only %}
+{% include '_partials/_period_chips.html.twig' with {route: 'app_history_nutrition', days: days, ranges: ranges} only %}
+{% include '_partials/_history_total_link.html.twig' %}
+
+<div class="mt-5">
+    {% include 'history/_chart_card.html.twig' with {id: 'h-kcal', title: 'Calories estimées', type: 'line', charts: kcal.charts,
+        note: 'Moyenne ' ~ (kcal.avg is not null ? kcal.avg|round ~ ' kcal' : 'n/a') ~ ' par jour renseigné',
+        hint: 'Estimations à l\'incertitude importante (souvent ± 20 % ou plus). Les jours sans repas sont laissés vides.',
+        summary: 'Calories estimées par jour sur ' ~ days ~ ' jours, les jours sans repas sont omis'} only %}
+</div>
+
+<section class="mt-8" aria-labelledby="days-title">
+    <h2 id="days-title" class="num t-title caps">Jour par jour</h2>
+    {% if rows %}
+    <div class="faq mt-3 divide-y divide-line border-y border-line bg-surface">
+        {% for r in rows %}
+            <details class="px-4" {{ loop.first ? 'open' : '' }}>
+                <summary class="!min-h-[64px] !items-start !py-3 md:!items-center">
+                    <span class="min-w-[7.5rem]"><span class="num t-title">{{ r.date|date('d/m') }}</span><span class="muted t-small block font-normal first-letter:uppercase">{{ r.date|format_day }}</span></span>
+                    <span class="flex flex-1 flex-wrap items-center gap-x-4 gap-y-1 t-small font-normal">
+                        <span class="flex items-center gap-1 font-semibold">{{ ico.icon('nutrition', 16) }}{{ r.kcal }} kcal</span>
+                        <span class="muted">P {{ r.protein|round }} g · G {{ r.carbs|round }} g · L {{ r.fat|round }} g</span>
+                    </span>
+                    {{ ico.icon('chevron-down', 20) }}
+                </summary>
+                <ul class="divided pb-5">
+                    {% for ml in r.meals %}
+                        <li class="py-2 first:pt-0"><span class="font-semibold">{{ ml.name }}</span><span class="muted t-small block">{{ ml.eatenAt|date('H:i') }} · {{ ml.kcal }} kcal · P {{ ml.protein|round }} g · G {{ ml.carbs|round }} g · L {{ ml.fat|round }} g</span>{% if ml.advice %}<span class="t-small mt-1 block">{{ ml.advice }}</span>{% endif %}</li>
+                    {% endfor %}
+                </ul>
+            </details>
+        {% endfor %}
+    </div>
+    {% else %}
+        <p class="muted mt-3">Aucun repas enregistré sur cette période. <a class="underline" href="{{ path('app_nutrition') }}">Ajouter un repas</a>.</p>
+    {% endif %}
+</section>
+{% endblock %}
