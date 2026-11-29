@@ -96,6 +96,7 @@ docker compose exec -T database psql -U balise balise < backups/balisedb_AAAAMMJ
 ## Sécurité : à vérifier
 
 - **Ne publie pas le port 81** de Nginx Proxy Manager sur Internet (Docker contourne `ufw`) : lie-le à `127.0.0.1:81` et accède-y par un tunnel SSH.
-- **Garde `REGISTRATION_OPEN=0`** tant que les pages légales (confidentialité, CGU, mentions) n'ont pas été relues : Balise traite des données de santé.
+- **Relis les pages légales** (confidentialité, CGU, mentions) avant d'ouvrir les inscriptions (`REGISTRATION_OPEN=1`) : Balise traite des données de santé. Pour fermer l'instance, mets `REGISTRATION_OPEN=0` puis `docker compose up -d app`.
+- **Pas de « mot de passe oublié »** (il faudrait un serveur SMTP) : pour réinitialiser un mot de passe, utilise `docker compose exec app php bin/console app:create-user email@exemple.fr` (il met à jour le compte existant).
 - Mets le serveur à jour (`apt upgrade`, redémarrage après une mise à jour du noyau) et active `fail2ban`.
 - Après la première connexion, **change ton mot de passe** (Réglages → Compte).

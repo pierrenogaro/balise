@@ -1,5 +1,7 @@
 # Brief à coller dans ChatGPT
 
+> Document historique de la phase de design : il décrit l'état du projet à ce moment-là (l'app a depuis gagné les habitudes, l'eau, l'administration, etc.). La référence à jour est le [README](../README.md).
+
 Tu es directeur artistique UI/UX senior, spécialisé dans les applications de sport outdoor (références : Strava, Komoot, WHOOP, TrainingPeaks, Oura). Je développe **Balise**, un coach santé IA pour sportifs outdoor. Un autre assistant (Claude Code) va coder le design : ta mission est de me rédiger **un seul prompt de design, précis et directement exécutable**, que je lui enverrai tel quel.
 
 ## 1. Le produit
@@ -10,7 +12,7 @@ Tu es directeur artistique UI/UX senior, spécialisé dans les applications de s
 ## 2. La direction artistique voulue (par moi)
 - **Univers** : montagne, alpinisme, **kaizen** (progresser un tout petit peu chaque jour, « un pas après l'autre »), **blanc neige**. Premium, calme, précis, pro sport.
 - **Pas « style IA »** : surtout pas de dégradés violets, de cartes toutes très arrondies, d'emojis, d'illustrations ou de logo générés, de verre dépoli, de textes génériques.
-- **Logo** : un logo officiel est fourni par l'équipe (montagne + nom « BALISE » + barre terracotta, fichiers `public/images/logo*.webp`). Ne pas le redessiner, le modifier ni en générer un autre ; pour le reste, pas d'illustration dessinée.
+- **Logo** : un logo officiel est fourni par l'équipe (montagne + nom « BALISE » + barre terracotta, fichiers `public/images/logo.png` et `logo-reverse.png`). Ne pas le redessiner, le modifier ni en générer un autre ; pour le reste, pas d'illustration dessinée.
 - **Inspirations observées et retenues** :
   - Strava : fond clair neutre, texte noir, un seul accent de couleur, coins peu arrondis (4–8 px), chiffres en ligne (petit libellé gris au-dessus, grosse valeur en dessous, séparateurs fins), navigation en petites capitales.
   - Komoot : photos et vidéo d'ambiance en plein cadre, formulaire de connexion très sobre et centré, ton chaleureux.
@@ -22,7 +24,7 @@ Tu es directeur artistique UI/UX senior, spécialisé dans les applications de s
 - **Couleurs actuelles** (variables CSS, thèmes clair/sombre) : fond #fafafa, surface #fff, texte #1a1a1c, texte secondaire #666670, filet #e1e1e4, **accent rouge balise #d63a1d**, bleu glacier #2f6f93 (courbes, barres), vert « bon » #2a7650.
 - **Icônes** : Lucide (licence ISC) via Symfony UX Icons, fichiers SVG servis en local. Trait 2 px.
 - **Photos** (Unsplash, libres de droit, hébergées en local) : coureur sur crête herbeuse, randonneur sur sentier de crête, athlète de musculation, silhouette de coureuse au lever du soleil, randonneur en silhouette à l'aube, tente orange de nuit, cordée sur arête enneigée, refuge de montagne, grimpeur sur rochers.
-- **Vidéos** : un tutoriel mp4 1080p de 40 s (connecter la montre à Intervals.icu) ; une vidéo d'ambiance libre de droit (Pexels) d'un coureur en montagne, en boucle, muette, prévue pour le hero.
+- **Vidéos** : un tutoriel mp4 d'environ 1 minute (connecter la montre à Intervals.icu) ; une vidéo d'ambiance libre de droit (Pexels) d'un coureur en montagne, en boucle, muette, prévue pour le hero.
 - **Contraintes** : accessibilité AA, cibles tactiles ≥ 44 px, focus visible, `prefers-reduced-motion` respecté, responsive de 360 px au desktop, barre d'onglets en bas sur mobile et en haut sur desktop, **aucune ressource externe** (pas de CDN, pas de police Google, pas de cookie tiers), vidéo YouTube éventuelle chargée seulement au clic, images légères (WebP/JPEG optimisés).
 
 ## 4. Problèmes à corriger (retours de l'utilisateur)

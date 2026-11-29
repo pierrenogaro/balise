@@ -157,7 +157,7 @@ Balise traite des **données de santé** (catégorie particulière, RGPD art. 9)
 - **Administration sans accès au contenu de santé** : l'administrateur voit les comptes et des nombres, jamais les données elles-mêmes. Ses actions sont journalisées.
 - Chaque requête est filtrée par utilisateur (testé : `tests/Controller/AppFlowTest.php`).
 
-> ⚠️ **À faire avant d'ouvrir au public** : les pages *Politique de confidentialité*, *CGU* et *Mentions légales* sont des **modèles de bonne foi, pas un conseil juridique**. Fais relire les textes, et vérifie avec la CNIL si ton usage exige des formalités (analyse d'impact, registre des traitements, DPO selon l'ampleur). Non couvert par le code : vérification d'e-mail et « mot de passe oublié » (nécessitent un serveur SMTP).
+> ⚠️ **À faire avant d'ouvrir ta propre instance au public** : les pages *Politique de confidentialité*, *CGU* et *Mentions légales* sont des **modèles de bonne foi, pas un conseil juridique**. Fais relire les textes, et vérifie avec la CNIL si ton usage exige des formalités (analyse d'impact, registre des traitements, DPO selon l'ampleur). Non couvert par le code : vérification d'e-mail et « mot de passe oublié » (nécessitent un serveur SMTP).
 
 ## Avertissement
 
