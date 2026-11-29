@@ -3,13 +3,17 @@
 namespace App\Account;
 
 use App\Entity\CoachMessage;
+use App\Entity\Routine;
 use App\Entity\User;
+use App\Entity\WorkoutSession;
 use App\Repository\ActivityRepository;
 use App\Repository\CoachMessageRepository;
 use App\Repository\DailyReportRepository;
 use App\Repository\MealRepository;
 use App\Repository\ProfileRepository;
+use App\Repository\RoutineRepository;
 use App\Repository\WellnessDayRepository;
+use App\Repository\WorkoutSessionRepository;
 use App\Repository\WorkoutSetRepository;
 
 /**
@@ -27,6 +31,8 @@ final class AccountExporter
         private readonly WorkoutSetRepository $sets,
         private readonly DailyReportRepository $reports,
         private readonly CoachMessageRepository $coachMessages,
+        private readonly WorkoutSessionRepository $sessions,
+        private readonly RoutineRepository $routines,
     ) {
     }
 
@@ -79,7 +85,13 @@ final class AccountExporter
             'coach_messages' => array_map(static fn (CoachMessage $m) => ['role' => $m->getRole(), 'content' => $m->getContent(), 'created_at' => $m->getCreatedAt()->format(DATE_ATOM)], $this->coachMessages->findRecent($user, PHP_INT_MAX)),
             'strength_sets' => array_map(static fn ($s) => [
                 'date' => $s->getPerformedOn()->format('Y-m-d'), 'exercise' => $s->getExercise(), 'reps' => $s->getReps(), 'weight_kg' => $s->getWeightKg(),
+                'session' => $s->getSession()?->getName(),
             ], $this->sets->findSince($user, $since)),
+            'strength_sessions' => array_map(static fn (WorkoutSession $s) => [
+                'date' => $s->getPerformedOn()->format('Y-m-d'), 'name' => $s->getName(),
+                'duration_minutes' => $s->getDurationMinutes(), 'notes' => $s->getNotes(), 'sets' => count($s->getSets()),
+            ], $this->sessions->findSince($user, $since)),
+            'routines' => array_map(static fn (Routine $r) => ['name' => $r->getName(), 'exercises' => $r->getExercises()], $this->routines->findForUser($user)),
         ];
     }
 }

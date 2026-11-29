@@ -15,6 +15,7 @@ use App\Security\CredentialsProvider;
 use App\Security\SecretBox;
 use App\Account\AccountEraser as Eraser;
 use App\Health\DataCoverage;
+use App\Health\WeightResolver;
 use App\Coach\AiProvider;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -32,12 +33,14 @@ use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInt
 final class SettingsController extends AbstractAppController
 {
     #[Route('/reglages', name: 'app_settings', methods: ['GET'])]
-    public function index(ProfileRepository $profiles, SyncStateRepository $syncStates, DataCoverage $coverage): Response
+    public function index(ProfileRepository $profiles, SyncStateRepository $syncStates, DataCoverage $coverage, WeightResolver $weightResolver): Response
     {
         $user = $this->user();
 
         return $this->render('settings/index.html.twig', [
             'profile' => $profiles->getOrCreate($user),
+            // Le poids réellement utilisé par Balise (montre ou profil) et sa source : on ne laisse plus deviner.
+            'weight' => $weightResolver->resolve($user),
             'sync' => $syncStates->findOneBy(['user' => $user]),
             'goals' => Goal::cases(),
             'providers' => AiProvider::cases(),

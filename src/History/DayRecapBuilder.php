@@ -7,6 +7,7 @@ use App\Entity\User;
 use App\Repository\ActivityRepository;
 use App\Repository\MealRepository;
 use App\Repository\WellnessDayRepository;
+use App\Repository\WorkoutSessionRepository;
 use App\Repository\WorkoutSetRepository;
 
 /**
@@ -22,6 +23,7 @@ final class DayRecapBuilder
         private readonly ActivityRepository $activities,
         private readonly MealRepository $meals,
         private readonly WorkoutSetRepository $sets,
+        private readonly WorkoutSessionRepository $sessions,
     ) {
     }
 
@@ -33,7 +35,7 @@ final class DayRecapBuilder
         $today ??= new \DateTimeImmutable('today');
         $since = $today->modify('-'.($days - 1).' days');
 
-        $wellnessByDay = $outdoorByDay = $strengthByDay = $mealsByDay = $setsByDay = [];
+        $wellnessByDay = $outdoorByDay = $strengthByDay = $mealsByDay = $setsByDay = $sessionsByDay = [];
         foreach ($this->wellness->findSince($user, $since) as $w) {
             $wellnessByDay[$w->getDay()->format('Y-m-d')] = $w;
         }
@@ -51,6 +53,9 @@ final class DayRecapBuilder
         foreach ($this->sets->findSince($user, $since) as $s) {
             $setsByDay[$s->getPerformedOn()->format('Y-m-d')][$s->getExercise()][] = $s;
         }
+        foreach ($this->sessions->findSince($user, $since) as $session) {
+            $sessionsByDay[$session->getPerformedOn()->format('Y-m-d')][] = $session;
+        }
 
         $recaps = [];
         for ($i = 0; $i < $days; ++$i) {
@@ -67,6 +72,7 @@ final class DayRecapBuilder
                 $strengthByDay[$key] ?? [],
                 $mealsByDay[$key] ?? [],
                 $setsByDay[$key] ?? [],
+                $sessionsByDay[$key] ?? [],
             );
         }
 

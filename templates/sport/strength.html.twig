@@ -19,11 +19,83 @@
     <p class="subtle t-small mt-2">Volume = répétitions × charge. Les 1RM sont des <strong>estimations</strong> (formule d'Epley), pas des performances mesurées.</p>
 </section>
 
-{# Ajouter une série #}
-<section class="card mt-4" aria-labelledby="add-title">
+{# Nouvelle séance : vide, ou à partir d'une routine enregistrée #}
+<section class="card mt-4" aria-labelledby="new-session-title">
+    <h2 id="new-session-title" class="num t-title caps">Nouvelle séance</h2>
+    <p class="t-small muted mt-1">Créez une séance, puis ajoutez-y vos exercices et vos séries. Vous pourrez l'enregistrer comme routine pour la relancer en un geste.</p>
+    <form method="post" action="{{ path('app_session_create') }}" class="mt-4 grid grid-cols-2 gap-4 md:grid-cols-6 md:items-end">
+        <input type="hidden" name="_token" value="{{ csrf_token('app') }}">
+        <div class="col-span-2 md:col-span-2"><label for="session-name" class="label">Nom (facultatif)</label><input id="session-name" class="field" name="name" maxlength="120" placeholder="Ex. Haut du corps"></div>
+        <div><label for="session-date" class="label">Date</label><input id="session-date" class="field" type="date" name="date" value="{{ today|date('Y-m-d') }}" max="{{ today|date('Y-m-d') }}"></div>
+        {% if routines %}
+        <div class="col-span-2 md:col-span-2">
+            <label for="session-routine" class="label">Partir d'une routine</label>
+            <select id="session-routine" name="routine" class="field"><option value="">Séance vide</option>{% for r in routines %}<option value="{{ r.id }}">{{ r.name }}</option>{% endfor %}</select>
+        </div>
+        {% endif %}
+        <div class="col-span-2 md:col-span-1"><button class="btn btn-primary w-full" type="submit">{{ ico.icon('plus', 20) }} Commencer</button></div>
+    </form>
+</section>
+
+{# Mes séances : les plus récentes #}
+<section class="mt-6" aria-labelledby="sessions-title">
+    <h2 id="sessions-title" class="num t-title caps">Mes séances</h2>
+    {% if sessions %}
+        <ul class="divided card mt-3 !p-0">
+            {% for s in sessions %}
+                <li>
+                    <a class="flex items-center justify-between gap-3 p-4 no-underline" href="{{ path('app_session_show', {id: s.id}) }}">
+                        <span class="min-w-0">
+                            <span class="block font-semibold">{{ s.name }}</span>
+                            <span class="muted t-small block">{{ s.performedOn|date('d/m/Y') }} · {{ s.exerciseNames|length }} exercice{{ s.exerciseNames|length > 1 ? 's' : '' }} · {{ s.sets|length }} série{{ s.sets|length > 1 ? 's' : '' }}{% if s.volume > 0 %} · {{ (s.volume / 1000)|num(1) }} t{% endif %}{% if s.durationMinutes %} · {{ s.durationMinutes }} min{% endif %}</span>
+                        </span>
+                        {{ ico.icon('chevron-right', 20) }}
+                    </a>
+                </li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        <p class="muted mt-3">Pas encore de séance. Créez la première ci-dessus.</p>
+    {% endif %}
+</section>
+
+{# Mes routines : modèles de séance #}
+{% if routines %}
+<section class="mt-6" aria-labelledby="routines-title">
+    <h2 id="routines-title" class="num t-title caps">Mes routines</h2>
+    <ul class="divided card mt-3 !p-0">
+        {% for r in routines %}
+            <li class="flex flex-wrap items-center justify-between gap-3 p-4">
+                <div class="min-w-0">
+                    <p class="font-semibold">{{ r.name }}</p>
+                    <p class="muted t-small">{% for e in r.exercises %}{{ e.exercise }} {{ e.sets }}×{{ e.reps }}{{ loop.last ? '' : ' · ' }}{% endfor %}</p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <form method="post" action="{{ path('app_session_create') }}">
+                        <input type="hidden" name="_token" value="{{ csrf_token('app') }}">
+                        <input type="hidden" name="routine" value="{{ r.id }}">
+                        <input type="hidden" name="date" value="{{ today|date('Y-m-d') }}">
+                        <button class="btn btn-primary" type="submit">Démarrer</button>
+                    </form>
+                    <form method="post" action="{{ path('app_routine_delete', {id: r.id}) }}">
+                        <input type="hidden" name="_token" value="{{ csrf_token('app') }}">
+                        <button class="btn icon-btn muted" type="submit" aria-label="Supprimer la routine {{ r.name }}">{{ ico.icon('trash', 20) }}</button>
+                    </form>
+                </div>
+            </li>
+        {% endfor %}
+    </ul>
+</section>
+{% endif %}
+
+{# Série rapide : noter une série sans créer de séance #}
+<section class="card mt-6" aria-labelledby="add-title">
     <details {{ journal ? '' : 'open' }}>
         <summary class="flex min-h-[44px] cursor-pointer items-center justify-between gap-2">
-            <h2 id="add-title" class="num t-title caps">Ajouter une série</h2>
+            <span>
+                <h2 id="add-title" class="num t-title caps">Série rapide</h2>
+                <span class="muted t-small block font-normal">Noter une série sans créer de séance.</span>
+            </span>
             <span class="btn btn-primary">{{ ico.icon('plus', 20) }} Ajouter</span>
         </summary>
         <form method="post" action="{{ path('app_strength_add') }}" class="mt-4 grid grid-cols-2 gap-4 md:grid-cols-6 md:items-end">
@@ -102,7 +174,7 @@
 
 {# 3. Journal des séances #}
 <section class="mt-8" aria-labelledby="log-title">
-    <h2 id="log-title" class="num t-title caps">Séries enregistrées</h2>
+    <h2 id="log-title" class="num t-title caps">Séries rapides</h2>
     {% for day, sets in journal %}
         <div class="card mt-3 !p-4">
             <p class="font-semibold">{{ day|date('d/m/Y') }}</p>
@@ -119,7 +191,7 @@
             </ul>
         </div>
     {% else %}
-        <p class="muted mt-3">Pas encore de série enregistrée. Ajoutez votre première séance ci-dessus : chaque séance apporte une information utile.</p>
+        <p class="muted mt-3">Pas encore de série rapide. Créez votre première séance ci-dessus, ou notez une série rapide : chaque séance apporte une information utile.</p>
     {% endfor %}
 </section>
 {% endblock %}

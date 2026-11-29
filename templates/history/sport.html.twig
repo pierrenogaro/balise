@@ -38,7 +38,7 @@
                     <span class="min-w-[7.5rem]"><span class="num t-title">{{ r.date|date('d/m') }}</span><span class="muted t-small block font-normal first-letter:uppercase">{{ r.date|format_day }}</span></span>
                     <span class="flex flex-1 flex-wrap items-center gap-x-4 gap-y-1 t-small font-normal">
                         {% if r.outdoor %}<span class="flex items-center gap-1 font-semibold">{{ ico.icon('sport', 16) }}{{ r.outdoor|length }} sortie{{ r.outdoor|length > 1 ? 's' : '' }}</span>{% endif %}
-                        {% if r.strengthSessions or r.sets %}<span class="flex items-center gap-1">{{ ico.icon('strength', 16) }}Musculation</span>{% endif %}
+                        {% if r.strengthSessions or r.sets or r.sessions %}<span class="flex items-center gap-1">{{ ico.icon('strength', 16) }}Musculation</span>{% endif %}
                         {% if r.durationHours is not null %}<span class="flex items-center gap-1">{{ ico.icon('duration', 16) }}{{ (r.durationHours * 3600)|round|duration }}</span>{% endif %}
                     </span>
                     {{ ico.icon('chevron-down', 20) }}
@@ -58,9 +58,10 @@
                         {% endfor %}
                     </ul>
                     {% endif %}
-                    {% if r.sets %}
+                    {% if r.sets or r.sessions %}
                     <div>
-                        <h3 class="num t-title caps">Séries de musculation</h3>
+                        <h3 class="num t-title caps">Musculation</h3>
+                        {% for s in r.sessions %}<p class="mt-2"><a class="font-semibold underline" href="{{ path('app_session_show', {id: s.id}) }}">{{ s.name }}</a><span class="muted t-small"> · {{ s.sets|length }} série{{ s.sets|length > 1 ? 's' : '' }}</span></p>{% endfor %}
                         <ul class="mt-2 divided">
                             {% for exercise, list in r.sets %}
                                 <li class="py-2 first:pt-0"><span class="font-semibold">{{ exercise }}</span> · {% for s in list %}{{ s.reps }} × {{ s.weightKg > 0 ? s.weightKg|num(1) ~ ' kg' : 'poids du corps' }}{{ loop.last ? '' : ', ' }}{% endfor %}</li>

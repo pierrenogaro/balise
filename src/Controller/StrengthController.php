@@ -4,6 +4,8 @@ namespace App\Controller;
 
 use App\Chart\ChartBuilder;
 use App\Entity\WorkoutSet;
+use App\Repository\RoutineRepository;
+use App\Repository\WorkoutSessionRepository;
 use App\Repository\WorkoutSetRepository;
 use App\Scoring\OneRepMax;
 use Doctrine\ORM\EntityManagerInterface;
@@ -16,8 +18,13 @@ use Symfony\Component\Routing\Attribute\Route;
 final class StrengthController extends AbstractAppController
 {
     #[Route('/sport/muscu', name: 'app_strength', methods: ['GET'])]
-    public function index(Request $request, WorkoutSetRepository $repo, ChartBuilder $charts): Response
-    {
+    public function index(
+        Request $request,
+        WorkoutSetRepository $repo,
+        WorkoutSessionRepository $sessionRepo,
+        RoutineRepository $routineRepo,
+        ChartBuilder $charts,
+    ): Response {
         $user = $this->user();
         $today = new \DateTimeImmutable('today');
         $sets = $repo->findSince($user, $today->modify('-120 days'));
@@ -60,10 +67,12 @@ final class StrengthController extends AbstractAppController
             $chart = $charts->sized(fn (int $w, int $h) => $charts->line($vals, $labels, null, ' kg', $w, $h), 1100, 240);
         }
 
-        // Journal : séries groupées par jour (10 derniers jours d'entraînement).
+        // Séries rapides (saisies sans séance), groupées par jour : les autres se voient dans leur séance.
         $journal = [];
         foreach (array_reverse($sets) as $s) {
-            $journal[$s->getPerformedOn()->format('Y-m-d')][] = $s;
+            if ($s->getSession() === null) {
+                $journal[$s->getPerformedOn()->format('Y-m-d')][] = $s;
+            }
         }
 
         // Résumé de progression sur 28 jours : séances (jours distincts), volume soulevé (reps × kg), exercices favoris.
@@ -88,6 +97,8 @@ final class StrengthController extends AbstractAppController
             'selected' => $selected,
             'chart' => $chart,
             'journal' => array_slice($journal, 0, 10, true),
+            'sessions' => $sessionRepo->findRecent($user, 8),
+            'routines' => $routineRepo->findForUser($user),
             'exercises' => $repo->findExerciseNames($user),
             'recent' => $this->distinctRecent($repo->findRecent($user, 60)),
             'tab' => 'strength',

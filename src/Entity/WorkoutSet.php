@@ -31,6 +31,11 @@ class WorkoutSet
     #[ORM\Column]
     private float $weightKg;
 
+    /** La séance à laquelle appartient cette série (null = série « rapide », saisie sans séance). */
+    #[ORM\ManyToOne(inversedBy: 'sets')]
+    #[ORM\JoinColumn(nullable: true, onDelete: 'CASCADE')]
+    private ?WorkoutSession $session = null;
+
     public function __construct(User $user, \DateTimeImmutable $performedOn, string $exercise, int $reps, float $weightKg)
     {
         $this->user = $user;
@@ -45,4 +50,18 @@ class WorkoutSet
     public function getExercise(): string { return $this->exercise; }
     public function getReps(): int { return $this->reps; }
     public function getWeightKg(): float { return $this->weightKg; }
+    public function getSession(): ?WorkoutSession { return $this->session; }
+
+    /** Rattache la série à une séance ; elle prend alors la date de la séance. */
+    public function inSession(WorkoutSession $session): static
+    {
+        $this->session = $session;
+        $this->performedOn = $session->getPerformedOn();
+        // On tient aussi l'autre côté de la relation à jour : la séance voit la série sans être rechargée.
+        if (!$session->getSets()->contains($this)) {
+            $session->getSets()->add($this);
+        }
+
+        return $this;
+    }
 }

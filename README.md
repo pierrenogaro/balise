@@ -30,11 +30,15 @@ Chaque utilisateur a **son compte** et **ses propres clés API** (Intervals.icu 
 |---|---|
 | **Aujourd'hui** | Score de forme /100, verdict (feu vert / allure modérée / récupération), séance conseillée par règles, « conseil du jour » IA |
 | **Récup** | Sommeil sur 28 nuits (cible personnalisable, 8 h par défaut), VFC et FC repos avec moyenne, tableau des 7 dernières nuits |
-| **Sport** | Volume hebdomadaire par type sur 8 semaines, totaux 7 jours avec tendance, séances récentes. Onglet **Musculation** : journal, 1RM estimé (Epley), progression |
+| **Sport** | Onglet **Outdoor** : volume hebdomadaire sur 8 semaines, totaux 7 jours avec tendance, séances récentes, filtre par sport (trail, rando, vélo…). Onglet **Musculation** : séances (exercices, séries, durée, notes), routines relançables en un geste, séries rapides, 1RM estimé (Epley), progression. Onglet **Historique** du sport |
 | **Nutrition** | Repas décrit ou photographié → estimation IA (kcal, macros), total du jour vs objectif |
 | **Coach** | Chat en streaming qui connaît ton profil, ton score, 14 j de santé, 21 j de séances, ta muscu et tes repas |
-| **Historique** | Détail jour par jour sur 30, 60 ou 90 jours : santé, séances, musculation et repas de chaque journée (dépliable). Les jours sans donnée sont indiqués, les valeurs absentes affichées « n/a » |
+| **Historique** | Un historique par thème (Récup, Sport, Nutrition) et un **Historique total** : 5 graphiques (sommeil, VFC, FC repos, charge, calories) puis le détail jour par jour sur 30, 60 ou 90 jours (dépliable). Les jours sans donnée sont indiqués, les valeurs absentes affichées « n/a » |
 | **Réglages** | Profil, clés API (modifiables/supprimables), compte, export et suppression RGPD |
+
+### Poids utilisé
+
+Balise n'utilise qu'**un seul poids actuel** : la dernière mesure de la montre (via Intervals.icu) si elle date de moins de 14 jours, sinon le poids saisi dans *Réglages → Profil*. La source est toujours affichée (Réglages et Nutrition). Beaucoup de montres n'envoient pas le poids (il faut une balance connectée) : « 0 / 28 jours » dans *Réglages → Connexions* est alors normal. Code : `src/Health/WeightResolver.php`.
 
 ### Score de forme
 

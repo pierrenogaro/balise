@@ -102,7 +102,7 @@ final class HistoryController extends AbstractAppController
             'sessions' => $sessions,
             'seconds' => $seconds,
             'distance' => $distance,
-            'strengthDays' => count(array_filter($sportRows, static fn (DayRecap $r): bool => $r->strengthSessions !== [] || $r->sets !== [])),
+            'strengthDays' => count(array_filter($sportRows, static fn (DayRecap $r): bool => $r->strengthSessions !== [] || $r->sets !== [] || $r->sessions !== [])),
             'duration' => $this->lineChart($rows, static fn (DayRecap $r): ?float => $r->durationHours(), ' h'),
             'load' => $this->lineChart($rows, static fn (DayRecap $r): ?float => $r->load(), ''),
         ]);

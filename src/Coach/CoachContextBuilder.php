@@ -5,11 +5,14 @@ namespace App\Coach;
 use App\Entity\Activity;
 use App\Entity\User;
 use App\Entity\WellnessDay;
+use App\Health\CurrentWeight;
 use App\Health\HealthSnapshotFactory;
+use App\Health\WeightResolver;
 use App\Repository\ActivityRepository;
 use App\Repository\MealRepository;
 use App\Repository\ProfileRepository;
 use App\Repository\WellnessDayRepository;
+use App\Repository\WorkoutSessionRepository;
 use App\Repository\WorkoutSetRepository;
 use App\Scoring\OneRepMax;
 
@@ -26,6 +29,8 @@ final class CoachContextBuilder
         private readonly ActivityRepository $activityRepo,
         private readonly WorkoutSetRepository $setRepo,
         private readonly MealRepository $mealRepo,
+        private readonly WorkoutSessionRepository $sessionRepo,
+        private readonly WeightResolver $weightResolver,
     ) {
     }
 
@@ -38,7 +43,12 @@ final class CoachContextBuilder
         $out = ["CONTEXTE (date : {$today->format('Y-m-d')})", ''];
 
         $out[] = '## Profil';
-        $out[] = 'Poids : '.$this->n($profile->getWeightKg(), ' kg');
+        $weight = $this->weightResolver->resolve($user);
+        $out[] = 'Poids actuel : '.$this->n($weight->kg, ' kg').match ($weight->source) {
+            CurrentWeight::SOURCE_WATCH => " (mesuré par la montre le {$weight->measuredOn?->format('Y-m-d')})",
+            CurrentWeight::SOURCE_PROFILE => ' (poids saisi dans le profil, aucune mesure récente de la montre)',
+            default => '',
+        };
         $out[] = 'Objectif poids : '.$profile->getGoal()->label();
         $out[] = 'Objectif sportif : '.($profile->getTargetEvent() ?? 'n/a');
         $out[] = '';
@@ -114,6 +124,23 @@ final class CoachContextBuilder
         }
         foreach ($best as $exercise => $b) {
             $out[] = sprintf('- %s : %s (1RM ≈ %d kg)', $exercise, $b['txt'], round($b['rm']));
+        }
+        $out[] = '';
+
+        $out[] = '## Séances de musculation enregistrées (28 derniers jours)';
+        $sessions = $this->sessionRepo->findSince($user, $today->modify('-28 days'));
+        if ($sessions === []) {
+            $out[] = 'Aucune séance enregistrée.';
+        }
+        foreach ($sessions as $session) {
+            $out[] = sprintf(
+                '- %s : %s (%d série(s) : %s)%s',
+                $session->getPerformedOn()->format('Y-m-d'),
+                $session->getName(),
+                count($session->getSets()),
+                implode(', ', $session->exerciseNames()) ?: 'aucun exercice',
+                $session->getDurationMinutes() !== null ? ', '.$session->getDurationMinutes().' min' : '',
+            );
         }
         $out[] = '';
 

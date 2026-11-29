@@ -22,7 +22,7 @@ final class DataCoverage
     }
 
     /**
-     * @return array{days: int, health: list<array{label: string, count: int}>, activities: array{total: int, withDistance: int, withHr: int, withLoad: int, stravaLimited: int}}
+     * @return array{days: int, health: list<array{label: string, count: int, optional?: bool, note?: string}>, activities: array{total: int, withDistance: int, withHr: int, withLoad: int, stravaLimited: int}}
      */
     public function compute(User $user): array
     {
@@ -41,7 +41,13 @@ final class DataCoverage
                 ['label' => 'FC de repos', 'count' => $count(static fn ($w) => $w->getRestingHr() !== null)],
                 ['label' => 'Pas', 'count' => $count(static fn ($w) => $w->getSteps() !== null)],
                 ['label' => 'SpO₂', 'count' => $count(static fn ($w) => $w->getSpo2() !== null)],
-                ['label' => 'Poids', 'count' => $count(static fn ($w) => $w->getWeight() !== null)],
+                [
+                    'label' => 'Poids',
+                    'count' => $count(static fn ($w) => $w->getWeight() !== null),
+                    // Facultatif : la plupart des montres n'envoient pas le poids (il faut une balance connectée).
+                    'optional' => true,
+                    'note' => 'Normal : la plupart des montres n\'envoient pas le poids (il faut une balance connectée ou une saisie dans l\'appli de la marque). Balise utilise alors le poids de votre profil.',
+                ],
             ],
             'activities' => [
                 'total' => count($acts),

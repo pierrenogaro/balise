@@ -5,6 +5,7 @@ namespace App\History;
 use App\Entity\Activity;
 use App\Entity\Meal;
 use App\Entity\WellnessDay;
+use App\Entity\WorkoutSession;
 use App\Entity\WorkoutSet;
 
 /**
@@ -20,6 +21,7 @@ final readonly class DayRecap
      * @param list<Activity>                  $strengthSessions séances de musculation enregistrées par la montre
      * @param list<Meal>                      $meals
      * @param array<string, list<WorkoutSet>> $sets             séries saisies à la main, regroupées par exercice
+     * @param list<WorkoutSession>            $sessions         séances de musculation créées dans Balise
      */
     public function __construct(
         public \DateTimeImmutable $date,
@@ -28,6 +30,7 @@ final readonly class DayRecap
         public array $strengthSessions,
         public array $meals,
         public array $sets,
+        public array $sessions = [],
     ) {
     }
 
@@ -39,7 +42,7 @@ final readonly class DayRecap
 
     public function hasSport(): bool
     {
-        return $this->outdoor !== [] || $this->strengthSessions !== [] || $this->sets !== [];
+        return $this->outdoor !== [] || $this->strengthSessions !== [] || $this->sets !== [] || $this->sessions !== [];
     }
 
     public function kcal(): int
@@ -94,6 +97,6 @@ final readonly class DayRecap
     /** Une journée sans aucune donnée (rien de synchronisé, aucun repas, aucune série). */
     public function isEmpty(): bool
     {
-        return $this->wellness === null && $this->activities() === [] && $this->meals === [] && $this->sets === [];
+        return $this->wellness === null && $this->activities() === [] && $this->meals === [] && $this->sets === [] && $this->sessions === [];
     }
 }

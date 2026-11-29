@@ -434,6 +434,148 @@ final class AppFlowTest extends WebTestCase
         self::assertSelectorExists('button[data-meal-target="analyzeButton"][disabled]');
     }
 
+    /** Une séance de musculation : création, ajout de séries (virgule acceptée), routine, relance depuis la routine, suppression. */
+    public function testStrengthSessionLifecycleWithRoutines(): void
+    {
+        $user = $this->createUser();
+        $this->client->loginUser($user);
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $count = static fn (string $table): int => (int) $em->getConnection()->fetchOne("SELECT COUNT(*) FROM $table WHERE user_id = ?", [$user->getId()]);
+
+        // 1. Créer une séance vide nommée.
+        $crawler = $this->client->request('GET', '/sport/muscu');
+        $this->client->submit($crawler->filter('form[action="/sport/muscu/seance"]')->first()->form(['name' => 'Haut du corps']));
+        self::assertResponseRedirects();
+        $location = (string) $this->client->getResponse()->headers->get('Location');
+        self::assertMatchesRegularExpression('#^/sport/muscu/seance/\d+$#', $location);
+        $crawler = $this->client->followRedirect();
+        self::assertSelectorTextContains('h1', 'Haut du corps');
+
+        // 2. Ajouter 3 séries avec une charge à virgule.
+        $this->client->submit($crawler->filter('form[action$="/serie"]')->form(['exercise' => 'Développé couché', 'weight' => '82,5', 'reps' => '8', 'series' => '3']));
+        $crawler = $this->client->followRedirect();
+        self::assertSelectorTextContains('main', '8 × 82,5 kg');
+        self::assertCount(3, $crawler->filter('form[action*="/serie/"]'), 'Une ligne supprimable par série.');
+        self::assertSame(3, $count('workout_set'));
+
+        // 3. Une série invalide est refusée avec un message, sans rien enregistrer.
+        $this->client->submit($crawler->filter('form[action$="/serie"]')->form(['exercise' => '', 'weight' => '50', 'reps' => '8', 'series' => '1']));
+        $crawler = $this->client->followRedirect();
+        self::assertSelectorTextContains('main', 'Série invalide');
+        self::assertSame(3, $count('workout_set'));
+
+        // 4. Compléter les infos (durée, notes).
+        $this->client->submit($crawler->filter('form[action$="/infos"]')->form(['duration' => '55', 'notes' => 'Bonne séance']));
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('main', '55 min');
+        self::assertSelectorTextContains('main', 'Bonne séance');
+
+        // 5. Enregistrer comme routine.
+        $crawler = $this->client->request('GET', $location);
+        $this->client->submit($crawler->filter('form[action$="/routine"]')->form(['name' => 'Pecs']));
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('main', 'Routine enregistrée');
+        self::assertSame(1, $count('routine'));
+
+        // 6. La routine apparaît sur la page Musculation ; la relancer crée une nouvelle séance avec 3 séries.
+        $crawler = $this->client->request('GET', '/sport/muscu');
+        self::assertSelectorTextContains('main', 'Pecs');
+        self::assertSelectorTextContains('main', 'Développé couché 3×8');
+        $this->client->submit($crawler->filter('form[action="/sport/muscu/seance"]')->last()->form());
+        self::assertResponseRedirects();
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('h1', 'Pecs', 'Une séance lancée depuis une routine en reprend le nom.');
+        self::assertSame(2, $count('workout_session'));
+        self::assertSame(6, $count('workout_set'));
+
+        // 7. Supprimer la première séance supprime aussi ses séries (mais pas celles de l'autre séance).
+        $crawler = $this->client->request('GET', $location);
+        $this->client->submit($crawler->filter('form[action="'.$location.'/supprimer"]')->form());
+        self::assertResponseRedirects('/sport/muscu');
+        self::assertSame(1, $count('workout_session'));
+        self::assertSame(3, $count('workout_set'));
+    }
+
+    /** Les séances sont privées : un autre utilisateur obtient une 404, et rien n'est supprimé. */
+    public function testStrengthSessionsArePrivate(): void
+    {
+        $alice = $this->createUser();
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $session = new \App\Entity\WorkoutSession($alice, new \DateTimeImmutable('today'), 'Séance secrète');
+        $em->persist($session);
+        $em->persist((new \App\Entity\WorkoutSet($alice, new \DateTimeImmutable('today'), 'Squat', 5, 100.0))->inSession($session));
+        $em->flush();
+        $sessionId = $session->getId();
+
+        $this->client->loginUser($this->createUser());
+        $this->client->request('GET', '/sport/muscu/seance/'.$sessionId);
+        self::assertResponseStatusCodeSame(404);
+
+        $this->client->request('GET', '/sport/muscu');
+        self::assertSelectorTextNotContains('main', 'Séance secrète');
+        self::assertSame(1, (int) $em->getConnection()->fetchOne('SELECT COUNT(*) FROM workout_session WHERE id = ?', [$sessionId]));
+    }
+
+    /** Export RGPD et effacement couvrent aussi les séances et les routines. */
+    public function testExportAndEraseCoverSessionsAndRoutines(): void
+    {
+        $user = $this->createUser();
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $session = new \App\Entity\WorkoutSession($user, new \DateTimeImmutable('today'), 'Jambes');
+        $em->persist($session);
+        $em->persist((new \App\Entity\WorkoutSet($user, new \DateTimeImmutable('today'), 'Squat', 5, 100.0))->inSession($session));
+        $em->persist(new \App\Entity\Routine($user, 'Jambes', [['exercise' => 'Squat', 'sets' => 3, 'reps' => 5, 'weightKg' => 100.0]]));
+        $em->flush();
+        $this->client->loginUser($user);
+
+        $this->client->request('GET', '/reglages/export');
+        $data = json_decode($this->client->getResponse()->getContent(), true);
+        self::assertSame('Jambes', $data['strength_sessions'][0]['name']);
+        self::assertSame('Jambes', $data['strength_sets'][0]['session']);
+        self::assertSame('Squat', $data['routines'][0]['exercises'][0]['exercise']);
+
+        $crawler = $this->client->request('GET', '/reglages');
+        $this->client->submit($crawler->filter('form[action="/reglages/effacer-donnees"]')->form());
+        $em->clear();
+        foreach (['workout_session', 'workout_set', 'routine'] as $table) {
+            self::assertSame(0, (int) $em->getConnection()->fetchOne("SELECT COUNT(*) FROM $table WHERE user_id = ?", [$user->getId()]), $table);
+        }
+    }
+
+    /** Le coach voit le poids (avec sa source) et les séances de musculation. */
+    public function testCoachContextIncludesCurrentWeightAndSessions(): void
+    {
+        $user = $this->createUser();
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $em->persist((new \App\Entity\WellnessDay($user, new \DateTimeImmutable('-1 day')))->hydrate(['weight' => 71.9]));
+        $session = new \App\Entity\WorkoutSession($user, new \DateTimeImmutable('-1 day'), 'Haut du corps');
+        $em->persist($session);
+        $em->persist((new \App\Entity\WorkoutSet($user, new \DateTimeImmutable('-1 day'), 'Tractions', 8, 0.0))->inSession($session));
+        $em->flush();
+
+        $context = static::getContainer()->get(\App\Coach\CoachContextBuilder::class)->build($user);
+
+        self::assertStringContainsString('Poids actuel : 71.9 kg (mesuré par la montre le', $context);
+        self::assertStringContainsString('Haut du corps (1 série(s) : Tractions)', $context);
+    }
+
+    /** Réglages : le poids utilisé est expliqué, et « 0 / 28 jours » pour le poids n'est plus présenté comme un problème. */
+    public function testSettingsExplainWhichWeightIsUsedAndWhyWatchWeightMayBeMissing(): void
+    {
+        $user = $this->createUser();
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        static::getContainer()->get(ProfileRepository::class)->getOrCreate($user)->setWeightKg(72.0)->setIntervalsAthleteId('i1')->setIntervalsApiKeyEnc('x');
+        $em->flush();
+        $this->client->loginUser($user);
+
+        $this->client->request('GET', '/reglages');
+
+        self::assertSelectorTextContains('#profil', 'Poids utilisé par Balise : 72,0 kg');
+        self::assertSelectorTextContains('#profil', 'celui de votre profil');
+        self::assertSelectorTextContains('#connexions', 'non envoyé par la montre');
+        self::assertSelectorTextContains('#connexions', 'Normal : la plupart des montres n\'envoient pas le poids');
+    }
+
     /** L'ancienne adresse /journal redirige vers /historique en gardant la période choisie. */
     public function testOldJournalAddressRedirectsToHistory(): void
     {

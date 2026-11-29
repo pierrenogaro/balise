@@ -16,7 +16,7 @@
     <form method="post" action="{{ path('app_settings_save') }}" class="mt-4 grid gap-4 sm:grid-cols-2">
         <input type="hidden" name="_token" value="{{ csrf_token('app') }}">
         <div><label for="first_name" class="label">Prénom</label><input id="first_name" class="field" name="first_name" maxlength="60" value="{{ me.firstName }}" autocomplete="given-name"></div>
-        <div><label for="weight" class="label">Poids (kg)</label><input id="weight" class="field" name="weight" inputmode="decimal" value="{{ profile.weightKg is not null ? profile.weightKg|num(1) : '' }}" placeholder="72"></div>
+        <div><label for="weight" class="label">Poids du profil (kg)</label><input id="weight" class="field" name="weight" inputmode="decimal" value="{{ profile.weightKg is not null ? profile.weightKg|num(1) : '' }}" placeholder="72" aria-describedby="weight-hint"><p id="weight-hint" class="hint">Poids de secours, utilisé si votre montre n'envoie pas de poids récent.</p></div>
         <div><label for="sleep_target_hours" class="label">Objectif de sommeil (heures)</label><input id="sleep_target_hours" class="field" type="number" name="sleep_target_hours" min="4" max="12" step="0.25" inputmode="decimal" value="{{ profile.sleepTargetHours }}" required></div>
         <div>
             <label for="goal" class="label">Objectif de poids</label>
@@ -27,6 +27,11 @@
             <select id="tone" name="tone" class="field">{% for t in tones %}<option value="{{ t.value }}" {{ t == profile.coachTone ? 'selected' : '' }}>{{ t.label }}</option>{% endfor %}</select>
         </div>
         <div class="sm:col-span-2"><label for="target_event" class="label">Objectif précis (course, défi…)</label><input id="target_event" class="field" name="target_event" maxlength="255" value="{{ profile.targetEvent }}" placeholder="Ex. Trail de 45 km en septembre"></div>
+        <p class="banner banner-info sm:col-span-2" role="status">{{ ico.icon('info', 20) }}<span>
+            {% if weight.source == 'watch' %}<strong>Poids utilisé par Balise : {{ weight.kg|num(1) }} kg</strong>, mesuré par votre montre le {{ weight.measuredOn|date('d/m/Y') }}. Il sert au calcul de vos repères de calories et de protéines, et il est donné au coach. Le poids du profil ne sert que si la montre n'en envoie pas de récent (moins de 14 jours).
+            {% elseif weight.source == 'profile' %}<strong>Poids utilisé par Balise : {{ weight.kg|num(1) }} kg</strong>, celui de votre profil. Votre montre n'a envoyé aucun poids récent (moins de 14 jours) ; si elle en envoie un, Balise l'utilisera à la place.
+            {% else %}<strong>Aucun poids connu.</strong> Renseignez votre poids ci-dessus pour obtenir un repère de calories et de protéines.{% endif %}
+        </span></p>
         <div class="sm:col-span-2"><button class="btn btn-primary" type="submit">Enregistrer le profil</button></div>
     </form>
 </section>
@@ -79,12 +84,13 @@
     {% if profile.hasIntervalsKey %}
     <div class="mt-5 border-t border-line pt-5" aria-labelledby="coverage-title">
         <h3 id="coverage-title" class="font-semibold">Données reçues d'Intervals.icu</h3>
-        <p class="t-small muted mt-1">Jours renseignés sur les {{ coverage.days }} derniers jours. Selon votre montre, certaines données n'existent pas : Balise affiche alors « n/a » et ne les invente jamais. Le poids affiché ici correspond uniquement aux mesures envoyées par Intervals.icu ; le poids de votre profil est géré séparément.</p>
+        <p class="t-small muted mt-1">Jours renseignés sur les {{ coverage.days }} derniers jours. Selon votre montre, certaines données n'existent pas : Balise affiche alors « n/a » et ne les invente jamais. « 12 / 28 jours » veut dire : Intervals.icu a reçu cette donnée 12 jours sur 28. Le poids affiché ici vient uniquement de la montre ; s'il manque, Balise utilise le poids de votre profil.</p>
         <ul class="mt-3 grid gap-x-6 gap-y-3 sm:grid-cols-2">
             {% for h in coverage.health %}
                 <li>
-                    <div class="flex justify-between gap-3 t-small"><span class="font-semibold">{{ h.label }}</span><span class="{{ h.count == 0 ? 'text-danger' : 'muted' }}">{{ h.count }} / {{ coverage.days }} jours{{ h.count == 0 ? ' · aucune donnée' : '' }}</span></div>
+                    <div class="flex justify-between gap-3 t-small"><span class="font-semibold">{{ h.label }}</span><span class="{{ h.count == 0 and not h.optional|default(false) ? 'text-danger' : 'muted' }}">{{ h.count }} / {{ coverage.days }} jours{{ h.count == 0 ? (h.optional|default(false) ? ' · non envoyé par la montre' : ' · aucune donnée') : '' }}</span></div>
                     <div class="meter mt-1" aria-hidden="true"><i style="width: {{ (h.count / coverage.days * 100)|round }}%"></i></div>
+                    {% if h.count == 0 and h.note|default('') %}<p class="t-small muted mt-1">{{ h.note }}</p>{% endif %}
                 </li>
             {% endfor %}
         </ul>

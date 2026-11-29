@@ -63,6 +63,7 @@
         <p class="mt-2 flex items-baseline gap-2"><span class="num t-display">{{ totals.kcal }}</span><span class="muted">/ {{ targets.kcal }} kcal environ</span></p>
         <div class="meter mt-2" role="progressbar" aria-valuenow="{{ totals.kcal }}" aria-valuemin="0" aria-valuemax="{{ targets.kcal }}" aria-label="Calories du jour"><i style="width: {{ pct }}%"></i></div>
         <p class="muted t-small mt-2">Repère indicatif : dépense de base {{ targets.baseKcal }} kcal + séances du jour {{ activityKnown ? targets.activityKcal ~ ' kcal' : '(non disponibles)' }}. Ce n'est pas une obligation : l'important est la régularité et l'énergie disponible pour votre activité.</p>
+        <p class="subtle t-small mt-1">Calculé avec votre poids actuel : {{ weight.kg|num(1) }} kg{% if weight.source == 'watch' %} (mesuré par votre montre le {{ weight.measuredOn|date('d/m') }}){% else %} (celui de votre profil){% endif %}. <a class="underline" href="{{ path('app_settings') }}#profil">Voir les réglages</a>.</p>
         <dl class="mt-4 grid grid-cols-3 divide-x divide-line t-small">
             <div class="pr-3"><dt class="muted font-semibold">Protéines</dt><dd class="mt-1"><span class="num t-title">{{ totals.protein|round }}</span> g<br><span class="muted">repère {{ targets.proteinMin }}–{{ targets.proteinMax }} g</span></dd></div>
             <div class="px-3"><dt class="muted font-semibold">Glucides</dt><dd class="mt-1"><span class="num t-title">{{ totals.carbs|round }}</span> g<br><span class="muted">≈ {{ targets.carbs }} g</span></dd></div>

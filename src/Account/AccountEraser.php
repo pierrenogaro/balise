@@ -6,9 +6,11 @@ use App\Entity\Activity;
 use App\Entity\CoachMessage;
 use App\Entity\DailyReport;
 use App\Entity\Meal;
+use App\Entity\Routine;
 use App\Entity\SyncState;
 use App\Entity\User;
 use App\Entity\WellnessDay;
+use App\Entity\WorkoutSession;
 use App\Entity\WorkoutSet;
 use App\Repository\ProfileRepository;
 use Doctrine\ORM\EntityManagerInterface;
@@ -29,7 +31,7 @@ final class AccountEraser
      */
     public function eraseHealthData(User $user): void
     {
-        foreach ([WellnessDay::class, Activity::class, Meal::class, WorkoutSet::class, SyncState::class, DailyReport::class, CoachMessage::class] as $class) {
+        foreach ([WellnessDay::class, Activity::class, Meal::class, WorkoutSet::class, WorkoutSession::class, Routine::class, SyncState::class, DailyReport::class, CoachMessage::class] as $class) {
             $this->em->createQuery("DELETE FROM $class e WHERE e.user = :u")->setParameter('u', $user)->execute();
         }
         $profile = $this->profiles->findOneBy(['user' => $user]);

@@ -1,0 +1,91 @@
+{% extends 'base.html.twig' %}
+{% import '_partials/_macros.html.twig' as m %}
+{% import '_partials/_icons.html.twig' as ico %}
+{% set active = 'sport' %}
+{% block title %}{{ session.name }}{% endblock %}
+{% block content %}
+{% include '_partials/_pagehead.html.twig' with {title: session.name, subtitle: (session.performedOn|format_day|capitalize) ~ ' ' ~ session.performedOn|date('d/m/Y'), photo: '/images/strength.webp', alt: 'Un athlète tient un disque de fonte dans une salle de musculation'} only %}
+<p class="mt-3"><a class="btn" href="{{ path('app_strength') }}">← Retour à la musculation</a></p>
+
+<section class="mt-6" aria-label="Résumé de la séance">
+    <div class="stats cols-4">
+        {{ m.stat('Exercices', groups|length, '', null, 'history') }}
+        {{ m.stat('Séries', session.sets|length, '', null, 'strength') }}
+        {{ m.stat('Volume soulevé', session.volume > 0 ? (session.volume / 1000)|num(1) : 'n/a', 't', null, 'chart') }}
+        {{ m.stat('Durée', session.durationMinutes is not null ? session.durationMinutes ~ ' min' : 'n/a', '', null, 'duration') }}
+    </div>
+    {% if session.notes %}<p class="muted mt-3">{{ session.notes }}</p>{% endif %}
+</section>
+
+{# 1. Les exercices de la séance, avec leurs séries #}
+<section class="mt-6" aria-labelledby="ex-title">
+    <h2 id="ex-title" class="num t-title caps">Exercices de la séance</h2>
+    {% for exercise, sets in groups %}
+        <div class="card mt-3 !p-4">
+            <p class="font-semibold">{{ exercise }}</p>
+            <ul class="divided mt-2">
+                {% for s in sets %}
+                    <li class="flex items-center justify-between gap-3 py-1">
+                        <span>Série {{ loop.index }} · <span class="font-semibold">{{ s.reps }} × {{ s.weightKg > 0 ? s.weightKg|num(1) ~ ' kg' : 'poids du corps' }}</span></span>
+                        <form method="post" action="{{ path('app_session_delete_set', {id: session.id, setId: s.id}) }}">
+                            <input type="hidden" name="_token" value="{{ csrf_token('app') }}">
+                            <button class="btn icon-btn muted" type="submit" aria-label="Supprimer la série {{ loop.index }} de {{ exercise }}">{{ ico.icon('trash', 20) }}</button>
+                        </form>
+                    </li>
+                {% endfor %}
+            </ul>
+        </div>
+    {% else %}
+        <p class="muted mt-3">Cette séance est vide. Ajoutez votre premier exercice ci-dessous.</p>
+    {% endfor %}
+</section>
+
+{# 2. Ajouter une série à cette séance #}
+<section class="card mt-4" aria-labelledby="add-title">
+    <h2 id="add-title" class="num t-title caps">Ajouter une série</h2>
+    <form method="post" action="{{ path('app_session_add_set', {id: session.id}) }}" class="mt-4 grid grid-cols-2 gap-4 md:grid-cols-5 md:items-end">
+        <input type="hidden" name="_token" value="{{ csrf_token('app') }}">
+        <div class="col-span-2 md:col-span-2">
+            <label for="exercise" class="label">Exercice</label>
+            <input id="exercise" class="field" name="exercise" list="exercises" value="{{ last ? last.exercise : '' }}" maxlength="120" required autocomplete="off" placeholder="Squat, tractions…">
+            <datalist id="exercises">{% for e in exercises %}<option value="{{ e }}">{% endfor %}</datalist>
+        </div>
+        <div><label for="weight" class="label">Charge (kg)</label><input id="weight" class="field" type="text" name="weight" inputmode="decimal" required placeholder="0 = poids du corps" value="{{ last ? last.weightKg|num(1) : '' }}"></div>
+        <div><label for="reps" class="label">Répétitions</label><input id="reps" class="field" type="number" name="reps" min="1" max="100" inputmode="numeric" required value="{{ last ? last.reps : '' }}"></div>
+        <div><label for="series" class="label">Nombre de séries</label><input id="series" class="field" type="number" name="series" min="1" max="10" value="1" inputmode="numeric"></div>
+        <div class="col-span-2 md:col-span-5"><button class="btn btn-primary w-full md:w-auto" type="submit">{{ ico.icon('plus', 20) }} Ajouter</button></div>
+    </form>
+    <p class="subtle t-small mt-3">Les champs reprennent votre dernière série : modifiez ce qui change, puis ajoutez.</p>
+</section>
+
+{# 3. Infos de la séance #}
+<section class="card mt-4" aria-labelledby="info-title">
+    <h2 id="info-title" class="num t-title caps">Infos de la séance</h2>
+    <form method="post" action="{{ path('app_session_info', {id: session.id}) }}" class="mt-4 grid gap-4 sm:grid-cols-2">
+        <input type="hidden" name="_token" value="{{ csrf_token('app') }}">
+        <div><label for="name" class="label">Nom</label><input id="name" class="field" name="name" maxlength="120" value="{{ session.name }}"></div>
+        <div><label for="duration" class="label">Durée (minutes, facultatif)</label><input id="duration" class="field" type="number" name="duration" min="1" max="600" inputmode="numeric" value="{{ session.durationMinutes }}"></div>
+        <div class="sm:col-span-2"><label for="notes" class="label">Notes (facultatif)</label><textarea id="notes" class="field" name="notes" rows="2" maxlength="1000" placeholder="Ressenti, douleurs, charges à augmenter…">{{ session.notes }}</textarea></div>
+        <div class="sm:col-span-2"><button class="btn btn-primary" type="submit">Enregistrer les infos</button></div>
+    </form>
+</section>
+
+{# 4. Routine et suppression #}
+<section class="card mt-4" aria-labelledby="more-title">
+    <h2 id="more-title" class="num t-title caps">Aller plus loin</h2>
+    <form method="post" action="{{ path('app_session_save_routine', {id: session.id}) }}" class="mt-4 flex flex-wrap items-end gap-3">
+        <input type="hidden" name="_token" value="{{ csrf_token('app') }}">
+        <div class="min-w-[14rem] flex-1"><label for="routine-name" class="label">Enregistrer comme routine</label><input id="routine-name" class="field" name="name" maxlength="120" value="{{ session.name }}"></div>
+        <button class="btn" type="submit">{{ ico.icon('plus', 20) }} Enregistrer la routine</button>
+    </form>
+    <p class="subtle t-small mt-2">Une routine garde vos exercices, le nombre de séries, les répétitions et les charges. Vous la relancez en un geste depuis l'onglet Musculation.</p>
+    <details class="mt-5 border-t border-line pt-4">
+        <summary class="btn btn-danger inline-flex cursor-pointer">Supprimer la séance…</summary>
+        <form method="post" action="{{ path('app_session_delete', {id: session.id}) }}" class="mt-3 space-y-3">
+            <input type="hidden" name="_token" value="{{ csrf_token('app') }}">
+            <p class="t-small font-semibold">Cette action est définitive : la séance et ses séries seront supprimées.</p>
+            <button class="btn btn-danger-solid" type="submit">Oui, supprimer la séance</button>
+        </form>
+    </details>
+</section>
+{% endblock %}

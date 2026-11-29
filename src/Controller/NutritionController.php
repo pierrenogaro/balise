@@ -5,6 +5,7 @@ namespace App\Controller;
 use App\Coach\AiException;
 use App\Coach\MealAnalyzer;
 use App\Entity\Meal;
+use App\Health\WeightResolver;
 use App\Repository\ActivityRepository;
 use App\Repository\MealRepository;
 use App\Repository\ProfileRepository;
@@ -30,10 +31,13 @@ final class NutritionController extends AbstractAppController
         ActivityRepository $activities,
         NutritionTargetCalculator $calculator,
         CredentialsProvider $credentials,
+        WeightResolver $weightResolver,
     ): Response {
         $user = $this->user();
         $today = new \DateTimeImmutable('today');
         $profile = $profiles->getOrCreate($user);
+        // Poids actuel : la montre s'il est récent, sinon le profil (la source est affichée sur la page).
+        $weight = $weightResolver->resolve($user);
 
         // Dépense des séances du jour : somme des calories connues (null → indisponible, pas 0).
         $activityKcal = 0.0;
@@ -55,7 +59,8 @@ final class NutritionController extends AbstractAppController
         }
 
         return $this->render('nutrition/index.html.twig', [
-            'targets' => $calculator->calculate($profile->getWeightKg(), $profile->getGoal(), $activityKcal),
+            'targets' => $calculator->calculate($weight->kg, $profile->getGoal(), $activityKcal),
+            'weight' => $weight,
             'activityKnown' => $known,
             'meals' => $todayMeals,
             'totals' => $totals,
