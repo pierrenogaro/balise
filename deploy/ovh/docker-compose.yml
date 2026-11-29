@@ -1,0 +1,60 @@
+# Balise — déploiement sur un serveur Docker derrière Nginx Proxy Manager (réseau Docker « proxy »).
+# L'image est construite SUR le serveur à partir du code de ./app (pas de registry ni de CI/CD).
+# Voir docs/deploiement.md
+services:
+  app:
+    build: ./app
+    image: balise:latest
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://balise:${POSTGRES_PASSWORD}@database:5432/balise?serverVersion=16&charset=utf8
+      TRUSTED_PROXIES: REMOTE_ADDR
+      TZ: Europe/Paris
+    depends_on:
+      database:
+        condition: service_healthy
+    networks:
+      - internal
+      - proxy
+
+  # Tâches planifiées : synchronisation Intervals.icu toutes les 15 minutes, bilan du jour à 7 h 30
+  worker:
+    image: balise:latest
+    pull_policy: never
+    restart: unless-stopped
+    command: ["php", "bin/console", "messenger:consume", "scheduler_default", "--time-limit=3600", "-vv"]
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://balise:${POSTGRES_PASSWORD}@database:5432/balise?serverVersion=16&charset=utf8
+      TZ: Europe/Paris
+    depends_on:
+      database:
+        condition: service_healthy
+    networks:
+      - internal
+
+  database:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: balise
+      POSTGRES_USER: balise
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    healthcheck:
+      test: ['CMD', 'pg_isready', '-d', 'balise', '-U', 'balise']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks:
+      - internal
+
+volumes:
+  pgdata:
+
+networks:
+  internal:
+  proxy:
+    external: true

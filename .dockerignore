@@ -7,3 +7,5 @@ node_modules
 tests
 public/assets
 compose*.yaml
+deploy
+docs

@@ -24,6 +24,8 @@ php bin/console lint:container
 6. **Aucun traceur, aucune ressource externe** (polices, scripts, mesure d'audience) sans discussion préalable.
 7. **Accessibilité** : contraste AA, cibles tactiles de 44 px, focus visible, `prefers-reduced-motion` respecté, 4 tailles de texte maximum.
 8. **Rien de médical.** Pas de diagnostic ni de promesse thérapeutique dans les textes ou les prompts.
+9. **Les migrations doivent passer sur une base vierge** (test `FreshInstallTest`). Une migration qui ne marche qu'en dev, sur une base construite petit à petit, fait planter une nouvelle installation.
+10. **L'administration ne montre jamais de contenu de santé** : seulement des comptes, des dates et des nombres (test `AdminTest`). Toute nouvelle page `/admin` garde cette règle.
 
 ## Signaler une faille
 
