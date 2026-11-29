@@ -14,7 +14,7 @@ final class SportController extends AbstractAppController
     private const CATEGORIES = [
         Activity::CATEGORY_RUN => 'Trail / course',
         Activity::CATEGORY_HIKE => 'Rando',
-        Activity::CATEGORY_STRENGTH => 'Muscu',
+        Activity::CATEGORY_STRENGTH => 'Musculation',
         Activity::CATEGORY_OTHER => 'Autre',
     ];
 

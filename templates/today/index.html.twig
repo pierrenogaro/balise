@@ -13,7 +13,7 @@
     <p class="muted mt-1"><span class="inline-block first-letter:uppercase">{{ dateLabel }}</span>{% if app.user.firstName %} · Bonjour {{ app.user.firstName }}{% endif %}</p>
 </header>
 
-<p class="mt-3"><a class="btn" href="{{ path('app_journal') }}">{{ ico.icon('calendar', 20) }} Détail jour par jour</a></p>
+<p class="mt-3"><a class="btn" href="{{ path('app_journal') }}">{{ ico.icon('calendar', 20) }} Historique</a></p>
 
 <div class="mt-4 space-y-3">
     {% if demo %}{{ m.banner('info', 'info', 'Ce sont des <strong>données de démonstration</strong>. Connectez votre montre via Intervals.icu dans les <a class="underline" href="' ~ path('app_settings') ~ '#connexions">réglages</a> pour voir vos vraies données.') }}{% endif %}
@@ -137,7 +137,7 @@
     <div class="card">
         <p class="t-small muted font-semibold">Dernière séance</p>
         {% if lastActivity %}
-            <p class="num t-title caps mt-1">{{ lastActivity.name ?? lastActivity.type }}</p>
+            <p class="num t-title caps mt-1">{{ lastActivity.name ?? (lastActivity.type|activity_type) }}</p>
             {% if lastActivity.stravaLimited %}
                 <p class="muted t-small mt-1">{{ lastActivity.startedAt|date('d/m') }} · détails indisponibles (importée via Strava).</p>
             {% else %}

@@ -48,7 +48,7 @@
                 <summary class="!min-h-[64px]">
                     <span class="flex min-w-0 items-center gap-3">
                         <span class="inline-block h-9 w-1 shrink-0 cat-{{ a.category }}" aria-hidden="true" style="border-radius:2px"></span>
-                        <span class="min-w-0"><span class="block line-clamp-2">{{ a.name ?? a.type }}</span><span class="muted t-small block font-normal">{{ a.startedAt|date('d/m') }} · {{ a.type }}</span></span>
+                        <span class="min-w-0"><span class="block line-clamp-2">{{ a.name ?? (a.type|activity_type) }}</span><span class="muted t-small block font-normal">{{ a.startedAt|date('d/m') }} · {{ a.type|activity_type }}</span></span>
                     </span>
                     <span class="flex shrink-0 items-center gap-3 t-small">
                         {% if a.stravaLimited %}<span class="muted font-normal">Date seule</span>{% else %}<span class="num t-title">{{ a.movingTime|duration }}</span>{% endif %}

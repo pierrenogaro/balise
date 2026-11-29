@@ -2,9 +2,9 @@
 {% import '_partials/_macros.html.twig' as m %}
 {% import '_partials/_icons.html.twig' as ico %}
 {% set active = 'sport' %}
-{% block title %}Renforcement{% endblock %}
+{% block title %}Musculation{% endblock %}
 {% block content %}
-{% include '_partials/_pagehead.html.twig' with {title: 'Renforcement', subtitle: 'Construisez votre force, séance après séance.', photo: '/images/strength.webp', alt: 'Un athlète tient un disque de fonte dans une salle de musculation'} only %}
+{% include '_partials/_pagehead.html.twig' with {title: 'Musculation', subtitle: 'Construisez votre force, séance après séance.', photo: '/images/strength.webp', alt: 'Un athlète tient un disque de fonte dans une salle de musculation'} only %}
 {% include 'sport/_tabs.html.twig' %}
 
 {# 1. Résumé de progression (28 jours) #}
@@ -19,11 +19,11 @@
     <p class="subtle t-small mt-2">Volume = répétitions × charge. Les 1RM sont des <strong>estimations</strong> (formule d'Epley), pas des performances mesurées.</p>
 </section>
 
-{# Ajouter une séance #}
+{# Ajouter une série #}
 <section class="card mt-4" aria-labelledby="add-title">
     <details {{ journal ? '' : 'open' }}>
         <summary class="flex min-h-[44px] cursor-pointer items-center justify-between gap-2">
-            <h2 id="add-title" class="num t-title caps">Ajouter une séance</h2>
+            <h2 id="add-title" class="num t-title caps">Ajouter une série</h2>
             <span class="btn btn-primary">{{ ico.icon('plus', 20) }} Ajouter</span>
         </summary>
         <form method="post" action="{{ path('app_strength_add') }}" class="mt-4 grid grid-cols-2 gap-4 md:grid-cols-6 md:items-end">
@@ -41,7 +41,7 @@
         </form>
         {% if recent %}
         <div class="mt-5 border-t border-line pt-4">
-            <p class="t-small muted font-semibold">Refaire en un geste</p>
+            <p class="t-small muted font-semibold">Refaire une série récente : toucher pour l'ajouter tout de suite</p>
             <ul class="mt-2 flex flex-wrap gap-2">
                 {% for s in recent %}
                     <li>
@@ -61,7 +61,8 @@
 {# 2. Exercices favoris #}
 {% if favorites %}
 <section class="mt-6" aria-labelledby="fav-title">
-    <h2 id="fav-title" class="num t-title caps">Exercices favoris</h2>
+    <h2 id="fav-title" class="num t-title caps">Choisir un exercice</h2>
+    <p class="t-small muted mt-1">Touchez un exercice pour afficher sa progression ci-dessous.</p>
     <ul class="mt-3 flex flex-wrap gap-2">{% for f in favorites %}<li><a class="chip no-underline" href="{{ path('app_strength', {exercise: f}) }}" {{ f == selected ? 'aria-current="true"' : '' }}>{{ f }}</a></li>{% endfor %}</ul>
 </section>
 {% endif %}
@@ -101,7 +102,7 @@
 
 {# 3. Journal des séances #}
 <section class="mt-8" aria-labelledby="log-title">
-    <h2 id="log-title" class="num t-title caps">Journal des séances</h2>
+    <h2 id="log-title" class="num t-title caps">Séries enregistrées</h2>
     {% for day, sets in journal %}
         <div class="card mt-3 !p-4">
             <p class="font-semibold">{{ day|date('d/m/Y') }}</p>

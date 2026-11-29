@@ -1,9 +1,9 @@
 {% extends 'base.html.twig' %}
 {% import '_partials/_icons.html.twig' as ico %}
 {% set active = '' %}
-{% block title %}Journal jour par jour{% endblock %}
+{% block title %}Historique{% endblock %}
 {% block content %}
-{% include '_partials/_pagehead.html.twig' with {title: 'Journal', subtitle: 'Votre progression, jour après jour.', photo: '/images/hike.webp', alt: 'Un randonneur avance sur un sentier de crête'} only %}
+{% include '_partials/_pagehead.html.twig' with {title: 'Historique', subtitle: 'Votre progression, jour après jour.', photo: '/images/hike.webp', alt: 'Un randonneur avance sur un sentier de crête'} only %}
 
 <div class="tabs mt-6" role="tablist" aria-label="Période affichée">
     {% for r in ranges %}<a role="tab" class="tab" href="{{ path('app_journal', {jours: r}) }}" aria-selected="{{ r == days ? 'true' : 'false' }}">{{ r }} jours</a>{% endfor %}
@@ -35,7 +35,7 @@
                             <span class="hidden items-center gap-1 sm:flex" title="FC de repos">{{ ico.icon('hr', 16) }}<span class="sr-only">FC de repos </span>{{ w.restingHr is not null ? w.restingHr|num ~ ' bpm' : 'n/a' }}</span>
                         {% endif %}
                         {% if r.activities %}<span class="flex items-center gap-1 font-semibold" title="Séances">{{ ico.icon('sport', 16) }}{{ r.activities|length }} séance{{ r.activities|length > 1 ? 's' : '' }}</span>{% endif %}
-                        {% if r.sets %}<span class="flex items-center gap-1" title="Musculation">{{ ico.icon('strength', 16) }}Muscu</span>{% endif %}
+                        {% if r.sets %}<span class="flex items-center gap-1" title="Musculation">{{ ico.icon('strength', 16) }}Musculation</span>{% endif %}
                         {% if r.meals %}<span class="flex items-center gap-1" title="Repas">{{ ico.icon('nutrition', 16) }}{{ r.kcal }} kcal</span>{% endif %}
                     </span>
                     {{ ico.icon('chevron-down', 20) }}
@@ -64,7 +64,7 @@
                         <ul class="mt-2 divided">
                             {% for a in r.activities %}
                                 <li class="py-3 first:pt-0">
-                                    <p class="font-semibold">{{ a.name ?? a.type }} <span class="badge">{{ a.type }}</span></p>
+                                    <p class="font-semibold">{{ a.name ?? (a.type|activity_type) }} <span class="badge">{{ a.type|activity_type }}</span></p>
                                     {% if a.stravaLimited %}
                                         <p class="muted t-small mt-1">Séance importée via Strava : Intervals.icu n'en transmet que la date.</p>
                                     {% else %}

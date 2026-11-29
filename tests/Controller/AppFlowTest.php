@@ -408,4 +408,41 @@ final class AppFlowTest extends WebTestCase
         $em->clear();
         self::assertSame(0, (int) $em->getConnection()->fetchOne('SELECT COUNT(*) FROM daily_report WHERE user_id = ?', [$user->getId()]));
     }
+
+    /** Bug corrigé : « 8,00 » (virgule) dans un champ numérique est rejeté par le navigateur, le champ s'affichait vide. */
+    public function testSleepTargetFieldIsPrefilledWithAValueTheBrowserAccepts(): void
+    {
+        $user = $this->createUser();
+        $this->client->loginUser($user);
+
+        $this->client->request('GET', '/reglages');
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('input#sleep_target_hours[value="8"]');
+    }
+
+    /** Sans clé d'IA, la page Nutrition le dit tout de suite et bloque le bouton, au lieu d'échouer après le clic. */
+    public function testNutritionExplainsMissingAiKeyUpFront(): void
+    {
+        $user = $this->createUser();
+        $this->client->loginUser($user);
+
+        $this->client->request('GET', '/nutrition');
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('main', 'a besoin de votre clé API d\'IA');
+        self::assertSelectorExists('button[data-meal-target="analyzeButton"][disabled]');
+    }
+
+    /** Les types d'activité venant d'Intervals.icu (anglais) sont affichés en français ; un type inconnu reste lisible. */
+    public function testActivityTypesAreTranslatedForDisplay(): void
+    {
+        $twig = static::getContainer()->get('twig');
+        $render = static fn (string $type): string => $twig->createTemplate('{{ type|activity_type }}')->render(['type' => $type]);
+
+        self::assertSame('Trail', $render('TrailRun'));
+        self::assertSame('Musculation', $render('WeightTraining'));
+        self::assertSame('Randonnée', $render('Hike'));
+        self::assertSame('KayakingSpecial', $render('KayakingSpecial'));
+    }
 }

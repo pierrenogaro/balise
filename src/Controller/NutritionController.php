@@ -29,6 +29,7 @@ final class NutritionController extends AbstractAppController
         ProfileRepository $profiles,
         ActivityRepository $activities,
         NutritionTargetCalculator $calculator,
+        CredentialsProvider $credentials,
     ): Response {
         $user = $this->user();
         $today = new \DateTimeImmutable('today');
@@ -60,6 +61,8 @@ final class NutritionController extends AbstractAppController
             'totals' => $totals,
             'recent' => $meals->findRecentDistinct($user),
             'profile' => $profile,
+            // Sans clé d'IA, impossible d'estimer un repas : on le dit avant que l'utilisateur clique.
+            'aiConfigured' => $credentials->aiFor($user, 'meal') !== null,
         ]);
     }
 

@@ -6,10 +6,54 @@
 {% block content %}
 {% include '_partials/_pagehead.html.twig' with {title: 'Nutrition', subtitle: 'Gardez une vision simple de vos apports.', photo: '/images/breakfast-mountain.webp', alt: 'Une main tient une assiette de fromage et d\'œuf dur, des montagnes boisées derrière', focal: 'bottom'} only %}
 
-<p class="mt-3"><a class="btn" href="{{ path('app_journal') }}">{{ ico.icon('calendar', 20) }} Détail jour par jour</a></p>
+<p class="mt-3"><a class="btn" href="{{ path('app_journal') }}">{{ ico.icon('calendar', 20) }} Historique</a></p>
 
-{# 1. Résumé quotidien #}
-<section class="card mt-6" aria-labelledby="day-title">
+{# 1. Ajout d'un repas, en premier (c'est l'action principale de la page) : décrire ou photographier → estimer → ajouter #}
+<section class="card mt-6" aria-labelledby="add-title" data-controller="meal" data-meal-url-value="{{ path('app_nutrition_analyze') }}">
+    <h2 id="add-title" class="num t-title caps">Ajouter un repas</h2>
+    <p class="t-small muted mt-1">Décrivez votre repas ou prenez-le en photo, puis touchez « Estimer le repas ». Vous pourrez vérifier le résultat avant de l'ajouter.</p>
+    {% if not aiConfigured %}
+        <div class="mt-4">{{ m.banner('warning', 'warning', '<strong>L\'estimation a besoin de votre clé API d\'IA.</strong> Ajoutez-la dans <a class="underline" href="' ~ path('app_settings') ~ '#connexions">Réglages → Connexions</a> (le <a class="underline" href="' ~ path('app_tuto') ~ '">tutoriel</a> explique comment l\'obtenir).') }}</div>
+    {% endif %}
+    <form data-action="submit->meal#analyze" class="mt-4 space-y-4" novalidate>
+        <div>
+            <label for="description" class="label">Décrire mon repas</label>
+            <input id="description" class="field" type="text" maxlength="500" data-meal-target="description" placeholder="Ex. 2 œufs, 2 tranches de pain complet, un avocat" autocomplete="off" {{ aiConfigured ? '' : 'disabled' }}>
+        </div>
+        <div class="flex flex-wrap items-center gap-3">
+            <label class="btn cursor-pointer">{{ ico.icon('camera', 20) }} Photographier mon repas
+                <input type="file" accept="image/jpeg,image/png,image/webp" capture="environment" class="sr-only" data-meal-target="photo" data-action="meal#pickPhoto" {{ aiConfigured ? '' : 'disabled' }}>
+            </label>
+            <span class="t-small muted" data-meal-target="photoName"></span>
+            <button class="btn btn-primary sm:ml-auto" type="submit" data-meal-target="analyzeButton" {{ aiConfigured ? '' : 'disabled' }}>Estimer le repas</button>
+        </div>
+        <p class="t-small font-semibold text-danger" role="alert" data-meal-target="error" hidden></p>
+    </form>
+
+    <form method="post" action="{{ path('app_nutrition_add') }}" class="mt-5 space-y-3 border-t border-line pt-5" data-meal-target="result" hidden>
+        <input type="hidden" name="_token" value="{{ csrf_token('app') }}">
+        <p class="font-semibold" data-meal-target="summary" aria-live="polite"></p>
+        <input type="hidden" name="name" data-meal-target="name"><input type="hidden" name="kcal" data-meal-target="kcal">
+        <input type="hidden" name="protein" data-meal-target="protein"><input type="hidden" name="carbs" data-meal-target="carbs">
+        <input type="hidden" name="fat" data-meal-target="fat"><input type="hidden" name="advice" data-meal-target="advice">
+        <p class="t-small muted">Estimation indicative : vérifiez qu'elle vous paraît cohérente avant de l'ajouter.</p>
+        <button class="btn btn-primary" type="submit">{{ ico.icon('plus', 20) }} Ajouter à mes repas</button>
+    </form>
+
+    {% if recent %}
+    <div class="mt-5 border-t border-line pt-5">
+        <p class="t-small muted font-semibold">Repas récents : toucher pour l'ajouter à nouveau aujourd'hui</p>
+        <ul class="mt-2 flex flex-wrap gap-2">
+            {% for r in recent %}
+                <li><form method="post" action="{{ path('app_nutrition_repeat', {id: r.id}) }}"><input type="hidden" name="_token" value="{{ csrf_token('app') }}"><button class="chip" type="submit">{{ ico.icon('repeat', 16) }}{{ r.name|length > 28 ? r.name|slice(0, 28) ~ '…' : r.name }} · {{ r.kcal }} kcal</button></form></li>
+            {% endfor %}
+        </ul>
+    </div>
+    {% endif %}
+</section>
+
+{# 2. Résumé quotidien #}
+<section class="card mt-4" aria-labelledby="day-title">
     <h2 id="day-title" class="num t-title caps">Aujourd'hui</h2>
     {% if targets %}
         {% set pct = min(100, (totals.kcal / targets.kcal * 100)|round) %}
@@ -28,49 +72,9 @@
     <p class="banner banner-info mt-4">{{ ico.icon('info', 20) }}<span>Ces valeurs sont des <strong>estimations</strong> à l'incertitude importante (souvent ± 20 % ou plus), pas des mesures.</span></p>
 </section>
 
-{# 3. Ajout d'un repas : décrire / photographier → analyser → ajouter #}
-<section class="card mt-4" aria-labelledby="add-title" data-controller="meal" data-meal-url-value="{{ path('app_nutrition_analyze') }}">
-    <h2 id="add-title" class="num t-title caps">Ajouter un repas</h2>
-    <form data-action="submit->meal#analyze" class="mt-4 space-y-4" novalidate>
-        <div>
-            <label for="description" class="label">Décrire mon repas</label>
-            <input id="description" class="field" type="text" maxlength="500" data-meal-target="description" placeholder="Ex. 2 œufs, 2 tranches de pain complet, un avocat" autocomplete="off">
-        </div>
-        <div class="flex flex-wrap items-center gap-3">
-            <label class="btn cursor-pointer">{{ ico.icon('camera', 20) }} Photographier mon repas
-                <input type="file" accept="image/jpeg,image/png,image/webp" capture="environment" class="sr-only" data-meal-target="photo" data-action="meal#pickPhoto">
-            </label>
-            <span class="t-small muted" data-meal-target="photoName"></span>
-            <button class="btn btn-primary sm:ml-auto" type="submit" data-meal-target="analyzeButton">Analyser le repas</button>
-        </div>
-        <p class="t-small font-semibold text-danger" role="alert" data-meal-target="error" hidden></p>
-    </form>
-
-    <form method="post" action="{{ path('app_nutrition_add') }}" class="mt-5 space-y-3 border-t border-line pt-5" data-meal-target="result" hidden>
-        <input type="hidden" name="_token" value="{{ csrf_token('app') }}">
-        <p class="font-semibold" data-meal-target="summary" aria-live="polite"></p>
-        <input type="hidden" name="name" data-meal-target="name"><input type="hidden" name="kcal" data-meal-target="kcal">
-        <input type="hidden" name="protein" data-meal-target="protein"><input type="hidden" name="carbs" data-meal-target="carbs">
-        <input type="hidden" name="fat" data-meal-target="fat"><input type="hidden" name="advice" data-meal-target="advice">
-        <p class="t-small muted">Estimation indicative : vérifiez qu'elle vous paraît cohérente avant de l'ajouter.</p>
-        <button class="btn btn-primary" type="submit">{{ ico.icon('plus', 20) }} Ajouter un repas</button>
-    </form>
-
-    {% if recent %}
-    <div class="mt-5 border-t border-line pt-5">
-        <p class="t-small muted font-semibold">Rajouter en un geste</p>
-        <ul class="mt-2 flex flex-wrap gap-2">
-            {% for r in recent %}
-                <li><form method="post" action="{{ path('app_nutrition_repeat', {id: r.id}) }}"><input type="hidden" name="_token" value="{{ csrf_token('app') }}"><button class="chip" type="submit">{{ ico.icon('repeat', 16) }}{{ r.name|length > 28 ? r.name|slice(0, 28) ~ '…' : r.name }} · {{ r.kcal }} kcal</button></form></li>
-            {% endfor %}
-        </ul>
-    </div>
-    {% endif %}
-</section>
-
-{# 2. Journal alimentaire #}
+{# 3. Repas d'aujourd'hui #}
 <section class="mt-8" aria-labelledby="meals-title">
-    <h2 id="meals-title" class="num t-title caps">Journal du jour</h2>
+    <h2 id="meals-title" class="num t-title caps">Repas d'aujourd'hui</h2>
     <ul class="mt-3 divided card !p-0">
         {% for ml in meals %}
             <li class="flex items-start justify-between gap-3 p-4">
