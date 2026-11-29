@@ -69,7 +69,7 @@ final class FitnessScoreCalculatorTest extends TestCase
         self::assertSame(76, $r->score);
     }
 
-    /** La charge seule ne dit rien de la récupération : pas de score (revue Liza #2). */
+    /** La charge seule ne dit rien de la récupération : pas de score (revue de code #2). */
     public function testLoadAloneGivesNoScore(): void
     {
         $r = $this->calc->calculate(new FitnessInput(load7: 100, load28: 400));

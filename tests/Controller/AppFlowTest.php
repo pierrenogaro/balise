@@ -255,7 +255,7 @@ final class AppFlowTest extends WebTestCase
         self::assertNotNull($em->find(\App\Entity\WorkoutSet::class, $setId), 'La série d\'Alice ne doit pas avoir été supprimée par Bob.');
     }
 
-    /** Revue Liza #3 : l'e-mail est enregistré en minuscules, la connexion doit l'accepter en majuscules. */
+    /** Revue de code #3 : l'e-mail est enregistré en minuscules, la connexion doit l'accepter en majuscules. */
     public function testLoginIsCaseInsensitive(): void
     {
         $user = $this->createUser();
@@ -265,7 +265,7 @@ final class AppFlowTest extends WebTestCase
         self::assertResponseRedirects('/app');
     }
 
-    /** Revue Liza #6 : une macro « infinie » (1e999) ne doit jamais être enregistrée (elle casserait l'export). */
+    /** Revue de code #6 : une macro « infinie » (1e999) ne doit jamais être enregistrée (elle casserait l'export). */
     public function testMealWithInfiniteMacroIsRefused(): void
     {
         $user = $this->createUser();
@@ -282,7 +282,7 @@ final class AppFlowTest extends WebTestCase
         self::assertResponseIsSuccessful();
     }
 
-    /** Revue Liza #1 : effacer les données déconnecte Intervals.icu, sinon la synchro les ramènerait. */
+    /** Revue de code #1 : effacer les données déconnecte Intervals.icu, sinon la synchro les ramènerait. */
     public function testEraseHealthDataAlsoDisconnectsIntervals(): void
     {
         $user = $this->createUser();
