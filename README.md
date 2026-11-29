@@ -12,7 +12,7 @@ _Clique sur l'image pour lancer la vidéo : de la montre au coach IA, en 4 étap
 
 > 📸 _Captures d'écran à ajouter dans `docs/screenshots/` puis ici._
 
-**Identité** : blanc neige, montagne, alpinisme, kaizen (« un pas après l'autre »). Photos réelles, vidéo d'ambiance, aucun logo dessiné (le nom BALISE est un simple wordmark typographique). Le brief de design complet est dans [`docs/brief-design-chatgpt.md`](docs/brief-design-chatgpt.md).
+**Identité** : blanc neige, montagne, alpinisme, kaizen (« un pas après l'autre »). Photos réelles, vidéo d'ambiance, et un logo fourni par l'équipe (montagne + nom BALISE + barre terracotta) : il ne doit être ni redessiné ni généré par une IA. Le brief de design complet est dans [`docs/brief-design-chatgpt.md`](docs/brief-design-chatgpt.md).
 
 ## Comment ça marche
 
@@ -33,7 +33,7 @@ Chaque utilisateur a **son compte** et **ses propres clés API** (Intervals.icu 
 | **Sport** | Volume hebdomadaire par type sur 8 semaines, totaux 7 jours avec tendance, séances récentes. Onglet **Musculation** : journal, 1RM estimé (Epley), progression |
 | **Nutrition** | Repas décrit ou photographié → estimation IA (kcal, macros), total du jour vs objectif |
 | **Coach** | Chat en streaming qui connaît ton profil, ton score, 14 j de santé, 21 j de séances, ta muscu et tes repas |
-| **Journal** | Détail jour par jour sur 30, 60 ou 90 jours : santé, séances, musculation et repas de chaque journée (dépliable). Les jours sans donnée sont indiqués, les valeurs absentes affichées « n/a » |
+| **Historique** | Détail jour par jour sur 30, 60 ou 90 jours : santé, séances, musculation et repas de chaque journée (dépliable). Les jours sans donnée sont indiqués, les valeurs absentes affichées « n/a » |
 | **Réglages** | Profil, clés API (modifiables/supprimables), compte, export et suppression RGPD |
 
 ### Score de forme

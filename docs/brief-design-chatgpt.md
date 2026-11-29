@@ -10,7 +10,7 @@ Tu es directeur artistique UI/UX senior, spécialisé dans les applications de s
 ## 2. La direction artistique voulue (par moi)
 - **Univers** : montagne, alpinisme, **kaizen** (progresser un tout petit peu chaque jour, « un pas après l'autre »), **blanc neige**. Premium, calme, précis, pro sport.
 - **Pas « style IA »** : surtout pas de dégradés violets, de cartes toutes très arrondies, d'emojis, d'illustrations ou de logo générés, de verre dépoli, de textes génériques.
-- **Pas de logo dessiné** : le nom « BALISE » est juste du texte (wordmark en capitales).
+- **Logo** : un logo officiel est fourni par l'équipe (montagne + nom « BALISE » + barre terracotta, fichiers `public/images/logo*.webp`). Ne pas le redessiner, le modifier ni en générer un autre ; pour le reste, pas d'illustration dessinée.
 - **Inspirations observées et retenues** :
   - Strava : fond clair neutre, texte noir, un seul accent de couleur, coins peu arrondis (4–8 px), chiffres en ligne (petit libellé gris au-dessus, grosse valeur en dessous, séparateurs fins), navigation en petites capitales.
   - Komoot : photos et vidéo d'ambiance en plein cadre, formulaire de connexion très sobre et centré, ton chaleureux.
