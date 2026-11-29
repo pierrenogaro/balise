@@ -1,0 +1,23 @@
+# Base de données PostgreSQL pour le DÉVELOPPEMENT local.
+# (Pour la production, voir compose.prod.yaml)
+services:
+  database:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: balise
+      POSTGRES_USER: balise
+      POSTGRES_PASSWORD: balise
+    ports:
+      # 5434 pour ne pas entrer en conflit avec un Postgres déjà installé
+      - "127.0.0.1:5434:5432"
+    healthcheck:
+      test: ["CMD", "pg_isready", "-d", "balise", "-U", "balise"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    volumes:
+      - database_data:/var/lib/postgresql/data
+
+volumes:
+  database_data:

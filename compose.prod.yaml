@@ -1,0 +1,45 @@
+# Déploiement de production :  docker compose -f compose.prod.yaml --env-file .env.prod.local up -d --build
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    env_file: .env.prod.local
+    environment:
+      DATABASE_URL: postgresql://balise:${POSTGRES_PASSWORD}@database:5432/balise?serverVersion=16&charset=utf8
+      # Derrière Nginx Proxy Manager : lit la vraie IP du visiteur et le HTTPS (X-Forwarded-*)
+      TRUSTED_PROXIES: REMOTE_ADDR
+    depends_on:
+      database:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8080:80"   # à brancher derrière Nginx Proxy Manager / Cloudflare (HTTPS)
+
+  # Tâches planifiées : synchronisation Intervals.icu toutes les 15 minutes
+  worker:
+    build: .
+    restart: unless-stopped
+    command: ["php", "bin/console", "messenger:consume", "scheduler_default", "--time-limit=3600", "-vv"]
+    env_file: .env.prod.local
+    environment:
+      DATABASE_URL: postgresql://balise:${POSTGRES_PASSWORD}@database:5432/balise?serverVersion=16&charset=utf8
+    depends_on:
+      database:
+        condition: service_healthy
+
+  database:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: balise
+      POSTGRES_USER: balise
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    healthcheck:
+      test: ["CMD", "pg_isready", "-d", "balise", "-U", "balise"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    volumes:
+      - database_data:/var/lib/postgresql/data
+
+volumes:
+  database_data:
