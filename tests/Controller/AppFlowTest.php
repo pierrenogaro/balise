@@ -1,0 +1,410 @@
+<?php
+
+namespace App\Tests\Controller;
+
+use App\Entity\User;
+use App\Repository\ProfileRepository;
+use App\Repository\UserRepository;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
+
+/**
+ * Tests « de bout en bout » : on simule un navigateur qui parle à l'app.
+ * Ils vérifient surtout la SÉCURITÉ et le RGPD : accès protégé, consentements, export, suppression.
+ */
+final class AppFlowTest extends WebTestCase
+{
+    private const PASSWORD = 'correct horse battery staple';
+    private KernelBrowser $client;
+    /** @var list<string> */
+    private array $createdEmails = [];
+
+    protected function setUp(): void
+    {
+        $this->client = static::createClient();
+    }
+
+    protected function tearDown(): void
+    {
+        // Ménage : on supprime les comptes de test (les données liées partent en cascade).
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $em->clear();
+        foreach ($this->createdEmails as $email) {
+            $user = static::getContainer()->get(UserRepository::class)->findOneBy(['email' => $email]);
+            if ($user) {
+                $em->remove($user);
+            }
+        }
+        $em->flush();
+        parent::tearDown();
+    }
+
+    private function createUser(): User
+    {
+        $email = 'test-'.bin2hex(random_bytes(4)).'@example.test';
+        $this->createdEmails[] = $email;
+        $user = (new User())->setEmail($email)->recordConsents();
+        $user->setPassword(static::getContainer()->get(UserPasswordHasherInterface::class)->hashPassword($user, self::PASSWORD));
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $em->persist($user);
+        $em->flush();
+
+        return $user;
+    }
+
+    /** @dataProvider */
+    public static function privatePages(): iterable
+    {
+        foreach (['/app', '/recup', '/sport', '/sport/muscu', '/nutrition', '/coach', '/reglages', '/reglages/export', '/journal'] as $url) {
+            yield $url => [$url];
+        }
+    }
+
+    /** @dataProvider privatePages */
+    #[\PHPUnit\Framework\Attributes\DataProvider('privatePages')]
+    public function testPrivatePagesRequireLogin(string $url): void
+    {
+        $this->client->request('GET', $url);
+        self::assertResponseRedirects('/login');
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('publicPages')]
+    public function testPublicPagesAreOpen(string $url): void
+    {
+        $this->client->request('GET', $url);
+        self::assertResponseIsSuccessful();
+    }
+
+    public static function publicPages(): iterable
+    {
+        foreach (['/', '/tuto', '/login', '/inscription', '/confidentialite', '/cgu', '/mentions-legales'] as $url) {
+            yield $url => [$url];
+        }
+    }
+
+    /** L'accueil garde la vidéo tutoriel ET renvoie vers la page tutoriel complète, qui contient aussi la vidéo. */
+    public function testHomeKeepsTutorialVideoAndLinksToTutorialPage(): void
+    {
+        $this->client->request('GET', '/');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('#tutoriel [data-tutovideo-src-value="/videos/tuto-connexion-montre.mp4"]');
+        self::assertSelectorExists('#tutoriel a[href="/tuto"]');
+        self::assertSelectorTextContains('h1', 'Chaque jour, un pas de plus.');
+
+        $this->client->request('GET', '/tuto');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('[data-tutovideo-src-value="/videos/tuto-connexion-montre.mp4"]');
+        self::assertSelectorTextContains('body', 'Étape 4 · Connectez votre coach');
+        self::assertSelectorTextContains('body', 'Télécharger les données de santé');
+    }
+
+    public function testPostRoutesRefuseMissingCsrfToken(): void
+    {
+        $user = $this->createUser();
+        $this->client->loginUser($user);
+        $this->client->request('POST', '/reglages/effacer-donnees');
+        self::assertResponseStatusCodeSame(403);
+        $this->client->request('POST', '/sync');
+        self::assertResponseStatusCodeSame(403);
+    }
+
+    public function testRegistrationNeedsBothConsents(): void
+    {
+        $email = 'reg-'.bin2hex(random_bytes(4)).'@example.test';
+        $this->createdEmails[] = $email;
+
+        $crawler = $this->client->request('GET', '/inscription');
+        $form = $crawler->selectButton('Créer mon compte')->form(['email' => $email, 'password' => self::PASSWORD, 'password_confirm' => self::PASSWORD]);
+        $this->client->submit($form); // aucune case cochée
+        self::assertResponseStatusCodeSame(422);
+        self::assertNull(static::getContainer()->get(UserRepository::class)->findOneBy(['email' => $email]));
+    }
+
+    public function testRegistrationRecordsConsentsAndLogsIn(): void
+    {
+        $email = 'reg-'.bin2hex(random_bytes(4)).'@example.test';
+        $this->createdEmails[] = $email;
+
+        $crawler = $this->client->request('GET', '/inscription');
+        $form = $crawler->selectButton('Créer mon compte')->form(['email' => $email, 'password' => self::PASSWORD, 'password_confirm' => self::PASSWORD]);
+        $form['accept_terms']->tick();
+        $form['accept_health']->tick();
+        $this->client->submit($form);
+        self::assertResponseRedirects('/reglages');
+
+        $user = static::getContainer()->get(UserRepository::class)->findOneBy(['email' => $email]);
+        self::assertNotNull($user);
+        self::assertNotNull($user->getHealthConsentAt(), 'La date du consentement santé doit être conservée comme preuve.');
+        self::assertNotSame(self::PASSWORD, $user->getPassword(), 'Le mot de passe ne doit jamais être stocké en clair.');
+    }
+
+    public function testShortPasswordIsRefused(): void
+    {
+        $crawler = $this->client->request('GET', '/inscription');
+        $form = $crawler->selectButton('Créer mon compte')->form(['email' => 'short@example.test', 'password' => 'short', 'password_confirm' => 'short']);
+        $form['accept_terms']->tick();
+        $form['accept_health']->tick();
+        $this->client->submit($form);
+        self::assertResponseStatusCodeSame(422);
+    }
+
+    public function testApiKeysAreStoredEncryptedAndNeverShown(): void
+    {
+        $user = $this->createUser();
+        $this->client->loginUser($user);
+
+        $crawler = $this->client->request('GET', '/reglages');
+        $form = $crawler->filter('form[action="/reglages/connexions"]')->form([
+            'intervals_athlete_id' => '123456',
+            'intervals_api_key' => 'intervalsSecretKey123',
+            'ai_provider' => 'anthropic',
+            'ai_api_key' => 'sk-ant-api03-thisIsASecretClaudeKey',
+        ]);
+        $this->client->submit($form);
+        self::assertResponseRedirects('/reglages');
+
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $em->clear();
+        $profile = static::getContainer()->get(ProfileRepository::class)->findOneBy(['user' => $user->getId()]);
+        self::assertSame('i123456', $profile->getIntervalsAthleteId());
+        self::assertStringNotContainsString('intervalsSecretKey123', (string) $profile->getIntervalsApiKeyEnc());
+        self::assertStringNotContainsString('thisIsASecretClaudeKey', (string) $profile->getAiApiKeyEnc());
+
+        $this->client->followRedirect();
+        $html = $this->client->getResponse()->getContent();
+        self::assertStringNotContainsString('intervalsSecretKey123', $html);
+        self::assertStringNotContainsString('thisIsASecretClaudeKey', $html);
+    }
+
+    public function testExportContainsDataButNoSecrets(): void
+    {
+        $user = $this->createUser();
+        $this->client->loginUser($user);
+        $crawler = $this->client->request('GET', '/reglages');
+        $this->client->submit($crawler->filter('form[action="/reglages/connexions"]')->form(['ai_provider' => 'openai', 'ai_api_key' => 'sk-proj-exportSecretKeyValue']));
+
+        $this->client->request('GET', '/reglages/export');
+        self::assertResponseIsSuccessful();
+        $json = $this->client->getResponse()->getContent();
+        $data = json_decode($json, true, flags: JSON_THROW_ON_ERROR);
+
+        self::assertSame($user->getEmail(), $data['account']['email']);
+        self::assertTrue($data['profile']['ai_api_key_saved']);
+        self::assertSame('openai', $data['profile']['ai_provider']);
+        self::assertStringNotContainsString('exportSecretKeyValue', $json);
+        self::assertStringNotContainsString($user->getPassword(), $json);
+    }
+
+    public function testDeleteAccountNeedsPasswordAndConfirmation(): void
+    {
+        $user = $this->createUser();
+        $this->client->loginUser($user);
+        $crawler = $this->client->request('GET', '/reglages');
+        $form = $crawler->filter('form[action="/reglages/supprimer-compte"]')->form(['password' => 'wrong password', 'confirm' => 'SUPPRIMER']);
+        $this->client->submit($form);
+        self::assertNotNull(static::getContainer()->get(UserRepository::class)->findOneBy(['email' => $user->getEmail()]), 'Mauvais mot de passe : le compte doit rester.');
+
+        $crawler = $this->client->request('GET', '/reglages');
+        $form = $crawler->filter('form[action="/reglages/supprimer-compte"]')->form(['password' => self::PASSWORD, 'confirm' => 'oui']);
+        $this->client->submit($form);
+        self::assertNotNull(static::getContainer()->get(UserRepository::class)->findOneBy(['email' => $user->getEmail()]), 'Sans « SUPPRIMER », le compte doit rester.');
+    }
+
+    public function testDeleteAccountRemovesEverything(): void
+    {
+        $user = $this->createUser();
+        $email = $user->getEmail();
+        $this->client->loginUser($user);
+        $this->client->request('GET', '/reglages'); // crée le profil
+        $crawler = $this->client->request('GET', '/reglages');
+        $form = $crawler->filter('form[action="/reglages/supprimer-compte"]')->form(['password' => self::PASSWORD, 'confirm' => 'SUPPRIMER']);
+        $this->client->submit($form);
+        self::assertResponseRedirects('/');
+
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $em->clear();
+        self::assertNull(static::getContainer()->get(UserRepository::class)->findOneBy(['email' => $email]));
+        $count = (int) $em->getConnection()->fetchOne('SELECT COUNT(*) FROM profile p LEFT JOIN "user" u ON u.id = p.user_id WHERE u.id IS NULL');
+        self::assertSame(0, $count, 'Aucun profil orphelin ne doit rester.');
+
+        // La session est fermée : les pages privées redirigent de nouveau vers la connexion.
+        $this->client->request('GET', '/app');
+        self::assertResponseRedirects('/login');
+    }
+
+    public function testUsersCannotSeeEachOthersSets(): void
+    {
+        $alice = $this->createUser();
+        $bob = $this->createUser();
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $set = new \App\Entity\WorkoutSet($alice, new \DateTimeImmutable('today'), 'Squat', 5, 100);
+        $em->persist($set);
+        $em->flush();
+        $setId = $set->getId();
+
+        // Bob tente de supprimer la série d'Alice.
+        $this->client->loginUser($bob);
+        $crawler = $this->client->request('GET', '/sport/muscu');
+        $token = $crawler->filter('input[name=_token]')->first()->attr('value');
+        $this->client->request('POST', "/sport/muscu/serie/$setId/supprimer", ['_token' => $token]);
+
+        $em->clear();
+        self::assertNotNull($em->find(\App\Entity\WorkoutSet::class, $setId), 'La série d\'Alice ne doit pas avoir été supprimée par Bob.');
+    }
+
+    /** Revue Liza #3 : l'e-mail est enregistré en minuscules, la connexion doit l'accepter en majuscules. */
+    public function testLoginIsCaseInsensitive(): void
+    {
+        $user = $this->createUser();
+        $crawler = $this->client->request('GET', '/login');
+        $form = $crawler->selectButton('Se connecter')->form(['_username' => strtoupper($user->getEmail()), '_password' => self::PASSWORD]);
+        $this->client->submit($form);
+        self::assertResponseRedirects('/app');
+    }
+
+    /** Revue Liza #6 : une macro « infinie » (1e999) ne doit jamais être enregistrée (elle casserait l'export). */
+    public function testMealWithInfiniteMacroIsRefused(): void
+    {
+        $user = $this->createUser();
+        $this->client->loginUser($user);
+        $crawler = $this->client->request('GET', '/nutrition');
+        $token = $crawler->filter('input[name=_token]')->first()->attr('value');
+        $this->client->request('POST', '/nutrition/repas', ['_token' => $token, 'name' => 'Test', 'kcal' => 500, 'protein' => '1e999', 'carbs' => 10, 'fat' => 10]);
+
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $em->clear();
+        self::assertCount(0, $em->getRepository(\App\Entity\Meal::class)->findBy(['user' => $user->getId()]));
+
+        $this->client->request('GET', '/reglages/export'); // l'export doit rester possible
+        self::assertResponseIsSuccessful();
+    }
+
+    /** Revue Liza #1 : effacer les données déconnecte Intervals.icu, sinon la synchro les ramènerait. */
+    public function testEraseHealthDataAlsoDisconnectsIntervals(): void
+    {
+        $user = $this->createUser();
+        $this->client->loginUser($user);
+        $crawler = $this->client->request('GET', '/reglages');
+        $this->client->submit($crawler->filter('form[action="/reglages/connexions"]')->form(['intervals_athlete_id' => '123456', 'intervals_api_key' => 'intervalsSecretKey123']));
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $em->clear();
+        $fresh = $em->find(User::class, $user->getId()); // l'objet de départ est « détaché » après la requête
+        $em->persist(new \App\Entity\WorkoutSet($fresh, new \DateTimeImmutable('today'), 'Squat', 5, 100));
+        $em->flush();
+        $creds = static::getContainer()->get(\App\Security\CredentialsProvider::class);
+        self::assertNotNull($creds->intervalsFor($fresh));
+
+        $crawler = $this->client->request('GET', '/reglages');
+        $this->client->submit($crawler->filter('form[action="/reglages/effacer-donnees"]')->form());
+        self::assertResponseRedirects('/reglages');
+
+        $em->clear();
+        $fresh = $em->find(User::class, $user->getId());
+        self::assertNull($creds->intervalsFor($fresh), 'Intervals.icu doit être déconnecté après l\'effacement.');
+        self::assertCount(0, $em->getRepository(\App\Entity\WorkoutSet::class)->findBy(['user' => $user->getId()]));
+    }
+
+    /** Changer de fournisseur d'IA sans saisir la clé du nouveau est refusé (l'ancienne clé ne marcherait pas). */
+    public function testChangingAiProviderRequiresNewKey(): void
+    {
+        $user = $this->createUser();
+        $this->client->loginUser($user);
+        $crawler = $this->client->request('GET', '/reglages');
+        $this->client->submit($crawler->filter('form[action="/reglages/connexions"]')->form(['ai_provider' => 'anthropic', 'ai_api_key' => 'sk-ant-api03-firstKeyValueHere']));
+        $crawler = $this->client->request('GET', '/reglages');
+        $this->client->submit($crawler->filter('form[action="/reglages/connexions"]')->form(['ai_provider' => 'openai']));
+
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $em->clear();
+        $profile = static::getContainer()->get(ProfileRepository::class)->findOneBy(['user' => $user->getId()]);
+        self::assertSame('anthropic', $profile->getAiProvider()->value, 'Le fournisseur ne doit pas changer sans nouvelle clé.');
+    }
+
+    public function testInvalidAiKeyForProviderIsRefused(): void
+    {
+        $user = $this->createUser();
+        $this->client->loginUser($user);
+        $crawler = $this->client->request('GET', '/reglages');
+        // Une clé Anthropic doit commencer par « sk-ant- ».
+        $this->client->submit($crawler->filter('form[action="/reglages/connexions"]')->form(['ai_provider' => 'anthropic', 'ai_api_key' => 'sk-proj-notAnAnthropicKey123']));
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $em->clear();
+        $profile = static::getContainer()->get(ProfileRepository::class)->findOneBy(['user' => $user->getId()]);
+        self::assertFalse($profile->hasAiKey());
+    }
+
+    /** Le journal liste chaque jour, y compris ceux sans donnée, avec « n/a » (jamais 0) pour les valeurs absentes. */
+    public function testJournalShowsEachDayWithDetails(): void
+    {
+        $user = $this->createUser();
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $em->persist((new \App\Entity\WellnessDay($user, new \DateTimeImmutable('-1 day')))->hydrate(['sleepSecs' => 7 * 3600, 'hrv' => 61]));
+        $em->persist((new \App\Entity\Meal($user, 'Porridge', new \DateTimeImmutable('-1 day 08:00')))->setMacros(450, 15, 70, 10, null));
+        $em->flush();
+
+        $this->client->loginUser($user);
+        $crawler = $this->client->request('GET', '/journal?jours=30');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('body', '1 jour avec des données sur 30');
+        self::assertSelectorTextContains('body', 'Rien de synchronisé ce jour-là');
+        self::assertSelectorTextContains('body', 'Porridge');
+        self::assertSelectorTextContains('body', 'n/a'); // FC de repos absente : n/a, pas 0
+        self::assertCount(1, $crawler->filter('details'));
+
+        $this->client->request('GET', '/journal?jours=7'); // période inconnue : retombe sur 30 jours
+        self::assertSelectorTextContains('body', 'sur 30');
+    }
+
+    public function testGenerateReportEndpointNeedsCsrfAndWorksWithoutAiKey(): void
+    {
+        $user = $this->createUser();
+        $this->client->loginUser($user);
+        $this->client->request('POST', '/bilan');
+        self::assertResponseStatusCodeSame(403);
+
+        $crawler = $this->client->request('GET', '/reglages');
+        $token = $crawler->filter('input[name=_token]')->first()->attr('value');
+        $this->client->request('POST', '/bilan', ['_token' => $token, 'force' => '1']);
+        self::assertResponseIsSuccessful();
+        $data = json_decode($this->client->getResponse()->getContent(), true);
+        self::assertSame('rules', $data['source']);
+        self::assertStringContainsString('Forme', $data['text']);
+    }
+
+    public function testDailyReportIsOffByDefaultAndCanBeEnabled(): void
+    {
+        $user = $this->createUser();
+        $this->client->loginUser($user);
+        $crawler = $this->client->request('GET', '/reglages');
+        self::assertFalse(static::getContainer()->get(ProfileRepository::class)->getOrCreate($user)->isDailyReportEnabled());
+
+        $form = $crawler->filter('form[action="/reglages/preferences"]')->form();
+        $form['daily_report']->tick();
+        $this->client->submit($form);
+        self::assertResponseRedirects();
+
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $em->clear();
+        self::assertTrue(static::getContainer()->get(ProfileRepository::class)->findOneBy(['user' => $user->getId()])->isDailyReportEnabled());
+    }
+
+    public function testExportIncludesReportsAndEraseRemovesThem(): void
+    {
+        $user = $this->createUser();
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $em->persist((new \App\Entity\DailyReport($user, new \DateTimeImmutable('today')))->update('- **Forme** : test', 'rules'));
+        $em->flush();
+        $this->client->loginUser($user);
+
+        $this->client->request('GET', '/reglages/export');
+        $data = json_decode($this->client->getResponse()->getContent(), true);
+        self::assertCount(1, $data['daily_reports']);
+
+        $crawler = $this->client->request('GET', '/reglages');
+        $this->client->submit($crawler->filter('form[action="/reglages/effacer-donnees"]')->form());
+        $em->clear();
+        self::assertSame(0, (int) $em->getConnection()->fetchOne('SELECT COUNT(*) FROM daily_report WHERE user_id = ?', [$user->getId()]));
+    }
+}
