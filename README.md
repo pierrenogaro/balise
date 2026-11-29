@@ -23,7 +23,7 @@
 
 Balise transforme les données de ta montre (Suunto, Garmin, Polar, Coros, Amazfit, Huawei, WHOOP, Oura, Apple Watch…) en coach santé tout-en-un : sommeil, récupération, sport, musculation, nutrition, eau et habitudes du quotidien.
 
-> 🌐 **Instance en ligne : [balise.pierrenogaro.com](https://balise.pierrenogaro.com)** (inscriptions sur invitation pour le moment). Tu peux aussi **héberger ta propre instance** : voir [Installation](#installation-de-production) et [`docs/deploiement.md`](docs/deploiement.md).
+> 🌐 **Instance en ligne : [balise.pierrenogaro.com](https://balise.pierrenogaro.com)**. Tu peux aussi **héberger ta propre instance** : voir [Installation](#installation-de-production) et [`docs/deploiement.md`](docs/deploiement.md).
 
 ## 🎬 Le concept en 1 minute
 
