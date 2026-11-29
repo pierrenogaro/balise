@@ -132,7 +132,8 @@ final class AppFlowTest extends WebTestCase
         $form['accept_terms']->tick();
         $form['accept_health']->tick();
         $this->client->submit($form);
-        self::assertResponseRedirects('/reglages');
+        // Après l'inscription, on arrive sur « Aujourd'hui » (/app), qui propose de connecter Intervals.icu.
+        self::assertResponseRedirects('/app');
 
         $user = static::getContainer()->get(UserRepository::class)->findOneBy(['email' => $email]);
         self::assertNotNull($user);
