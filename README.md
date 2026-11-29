@@ -1,0 +1,133 @@
+# Balise
+
+**Ton coach santé IA, quelle que soit ta montre. Gratuit et open source.**
+
+Balise transforme les données de ta montre (Suunto, Garmin, Polar, Coros, Amazfit, Huawei, WHOOP, Oura, Apple Watch…) en coach santé tout-en-un : sommeil, récupération, sport, musculation et nutrition.
+
+## 🎬 Le concept en 1 minute
+
+[![Voir la vidéo : connecter sa montre à son coach en 4 étapes](public/videos/tuto-connexion-montre-poster.webp)](public/videos/tuto-connexion-montre.mp4)
+
+_Clique sur l'image pour lancer la vidéo : de la montre au coach IA, en 4 étapes, grâce à Intervals.icu._
+
+> 📸 _Captures d'écran à ajouter dans `docs/screenshots/` puis ici._
+
+**Identité** : blanc neige, montagne, alpinisme, kaizen (« un pas après l'autre »). Photos réelles, vidéo d'ambiance, aucun logo dessiné (le nom BALISE est un simple wordmark typographique). Le brief de design complet est dans [`docs/brief-design-chatgpt.md`](docs/brief-design-chatgpt.md).
+
+## Comment ça marche
+
+Les marques gardent tes données dans leur écosystème (Suunto, par exemple, n'ouvre pas son API aux particuliers). [Intervals.icu](https://intervals.icu) est gratuit, se synchronise avec la plupart des montres et offre une API personnelle. Balise s'appuie dessus :
+
+```
+Montre → Intervals.icu → Balise (cache PostgreSQL) → Coach IA (Anthropic, OpenAI, Google Gemini ou Mistral, au choix)
+```
+
+Chaque utilisateur a **son compte** et **ses propres clés API** (Intervals.icu et le fournisseur d'IA de son choix : Anthropic, OpenAI, Google Gemini ou Mistral), saisies dans *Réglages → Connexions* et stockées **chiffrées**.
+
+## Fonctionnalités
+
+| Écran | Ce qu'il fait |
+|---|---|
+| **Aujourd'hui** | Score de forme /100, verdict (feu vert / allure modérée / récupération), séance conseillée par règles, « conseil du jour » IA |
+| **Récup** | Sommeil sur 28 nuits (cible 8 h), VFC et FC repos avec moyenne, tableau des 7 dernières nuits |
+| **Sport** | Volume hebdomadaire par type sur 8 semaines, totaux 7 jours avec tendance, séances récentes. Onglet **Muscu** : journal, 1RM estimé (Epley), progression |
+| **Nutrition** | Repas décrit ou photographié → estimation IA (kcal, macros), total du jour vs objectif |
+| **Coach** | Chat en streaming qui connaît ton profil, ton score, 14 j de santé, 21 j de séances, ta muscu et tes repas |
+| **Journal** | Détail jour par jour sur 30, 60 ou 90 jours : santé, séances, musculation et repas de chaque journée (dépliable). Les jours sans donnée sont indiqués, les valeurs absentes affichées « n/a » |
+| **Réglages** | Profil, clés API (modifiables/supprimables), compte, export et suppression RGPD |
+
+### Score de forme
+
+Moyenne pondérée, les composantes manquantes sont ignorées puis repondérées (jamais comptées comme 0) :
+
+- Sommeil 35 % : score de la montre, sinon heures / objectif de sommeil × 100
+- VFC 30 % : `50 + (VFC du jour / moyenne 28 j − 1) × 250`, borné 0–100
+- FC repos 15 % : `60 + (moyenne 28 j − FC du jour) × 8`, borné 0–100
+- Charge 20 % : ratio `charge 7 j / (charge 28 j / 4)`
+
+Verdicts : ≥ 75 *Feu vert*, 55–74 *Allure modérée*, < 55 *Jour de récupération*. Code : `src/Scoring/`, tests : `tests/Scoring/`.
+
+## Installation de production (≈ 15 min)
+
+Prérequis : un serveur avec Docker, un nom de domaine, un reverse proxy HTTPS (Nginx Proxy Manager, Cloudflare…).
+
+```bash
+git clone <ce-dépôt> balise && cd balise
+cp .env.example .env.prod.local     # puis remplis APP_SECRET et POSTGRES_PASSWORD
+docker compose -f compose.prod.yaml --env-file .env.prod.local up -d --build
+```
+
+Les migrations s'appliquent au démarrage. Crée ensuite ton compte sur la page d'inscription (ou mets `REGISTRATION_OPEN=0` et utilise `docker compose exec app php bin/console app:create-user ton@email.fr`).
+
+Le service `worker` lance la synchronisation Intervals.icu toutes les 15 minutes.
+
+### Pour chaque utilisateur
+
+Le tutoriel (vidéo d'1 minute avec le son + transcription en 4 étapes + guide par marque) est sur la **page d'accueil** (section « Prêt à connecter votre montre ? »), qui renvoie vers la page tutoriel complète. La page complète est `/tuto`. En bref :
+
+1. Créer un compte Intervals.icu et y connecter sa montre (**pas via Strava** : il ne transmet que la date des séances).
+2. Intervals.icu → *Paramètres → Paramètres développeur* → générer une clé API, noter l'ID athlète (`i123456`).
+3. Créer une clé API chez le fournisseur d'IA de son choix (Anthropic, OpenAI, Google Gemini, Mistral) et fixer une limite de dépense.
+4. Balise → *Réglages → Connexions* → coller les clés → *Tester*.
+
+## Développement local
+
+```bash
+composer install
+docker compose up -d database                      # PostgreSQL sur le port 5434
+php bin/console doctrine:migrations:migrate -n
+php bin/console app:create-user ton@email.fr       # mot de passe : 12 caractères minimum
+php bin/console app:seed-demo                      # 90 jours de données fictives (efface tes données !)
+php bin/console tailwind:build --watch &           # CSS
+symfony server:start --no-tls                      # http://127.0.0.1:8000
+php bin/phpunit                                    # tests
+```
+
+`APP_SECRET` doit être renseigné dans `.env.local`.
+
+## Coûts
+
+Tout est gratuit **sauf l'API d'IA**, facturée à l'usage par le fournisseur choisi sur la clé de chaque utilisateur : quelques euros par mois en usage perso. Il n'y a ni abonnement ni publicité.
+
+## Vie privée et RGPD
+
+Balise traite des **données de santé** (catégorie particulière, RGPD art. 9). Ce que le code met en place :
+
+- **Consentement explicite** et séparé à l'inscription (cases non pré-cochées), date conservée comme preuve.
+- **Accès / portabilité** : export JSON de toutes les données (*Réglages → Données et confidentialité*).
+- **Rectification** : profil, e-mail, mot de passe et clés modifiables.
+- **Effacement** : effacer uniquement les données de santé, ou **supprimer le compte** (mot de passe + confirmation). Suppression en cascade en base.
+- **Clés API chiffrées** (libsodium, clé dérivée de `APP_SECRET`), jamais réaffichées ni envoyées au navigateur.
+- **Aucun traceur** : seulement les cookies de session et « se souvenir de moi » (strictement nécessaires). Polices hébergées en local. Vidéo YouTube chargée uniquement au clic (mode sans cookie).
+- **Données envoyées uniquement** à Intervals.icu (lecture) et au fournisseur d'IA choisi par l'utilisateur (réponses du coach), avec sa clé. Les photos de repas ne sont pas conservées.
+- Chaque requête est filtrée par utilisateur (testé : `tests/Controller/AppFlowTest.php`).
+
+> ⚠️ **À faire avant d'ouvrir au public** : les pages *Politique de confidentialité*, *CGU* et *Mentions légales* sont des **modèles de bonne foi, pas un conseil juridique**. Fais relire les textes, et vérifie avec la CNIL si ton usage exige des formalités (analyse d'impact, registre des traitements, DPO selon l'ampleur). Non couvert par le code : vérification d'e-mail et « mot de passe oublié » (nécessitent un serveur SMTP).
+
+## Avertissement
+
+Balise **n'est pas un dispositif médical**. Les scores, conseils et estimations nutritionnelles sont indicatifs et générés par une IA. En cas de douleur ou de symptôme inhabituel, consulte un professionnel de santé.
+
+Projet indépendant, **non affilié** à Intervals.icu, aux fournisseurs d'IA ni aux marques de montres citées.
+
+## Architecture
+
+- **Symfony 8** (PHP 8.4), Doctrine, PostgreSQL, Twig, Turbo + Stimulus, Tailwind CSS v4 (AssetMapper, sans Node)
+- Sécurité : sessions (formulaire de connexion, CSRF, limitation des tentatives, « se souvenir de moi »), `access_control` fermé par défaut
+- `src/Intervals/` client API · `src/Health/` synchro, snapshot, démo · `src/Scoring/` calculs purs · `src/Coach/` client d'IA multi-fournisseurs, prompts, contexte, analyse de repas · `src/Security/` chiffrement et accès aux clés · `src/Account/` export et effacement · `src/Chart/` graphiques SVG
+- Pourquoi des sessions et pas de JWT ? Pour une app web rendue côté serveur, un cookie de session HttpOnly est plus sûr qu'un jeton stocké dans le navigateur. Un JWT (LexikJWTAuthenticationBundle) ne se justifie que pour une future app mobile ou une API publique.
+- PWA : `public/manifest.webmanifest` + `public/sw.js` (ne met jamais en cache les pages ni les données).
+- Design : jetons CSS dans `assets/styles/app.css` (thèmes clair et sombre, contrastes WCAG AA vérifiés), composants Twig dans `templates/components/`, icônes Lucide (Symfony UX Icons), 4 tailles de texte.
+- Médias : photos [Unsplash](https://unsplash.com) (WebP, hébergées en local) et vidéo [Pexels](https://www.pexels.com/video/aerial-footage-of-a-person-running-on-the-mountain-8241449/) du hero (chargée seulement sur grand écran, sans économie de données ni mouvement réduit). Crédits dans le pied de page.
+
+## Feuille de route
+
+- Vérification d'e-mail et réinitialisation du mot de passe (SMTP)
+- Connexion OAuth Intervals.icu (plus de clé à copier)
+- Candidature aux programmes partenaires des marques (Suunto, Garmin…) pour se passer d'intermédiaire
+- Traductions (l'interface est en français, les textes sont isolés dans les templates)
+- English README
+
+## Contribuer
+
+Voir [CONTRIBUTING.md](CONTRIBUTING.md). Licence [MIT](LICENSE).
