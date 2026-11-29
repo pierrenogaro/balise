@@ -28,10 +28,11 @@
                     {n: 'Garmin', d: 'Dans la case « Garmin Connect », autorisez le partage puis cochez « Télécharger les données de santé » (sommeil, VFC, FC de repos, SpO₂…).'},
                     {n: 'Suunto', d: 'Dans la case « Suunto », connectez-vous à votre compte Suunto, cochez le téléchargement des activités et des données de santé.'},
                     {n: 'Polar', d: 'Dans la case « Polar », connectez-vous avec votre compte Polar Flow, puis cochez le téléchargement des données de santé.'},
-                    {n: 'Coros', d: 'Dans la case « Coros », connectez-vous avec votre compte Coros et cochez le téléchargement.'},
-                    {n: 'Amazfit et Huawei Health', d: 'Ces deux marques ont aussi leur case dans Paramètres → Connexions d\'Intervals.icu : même principe que pour les autres.'},
-                    {n: 'WHOOP et Oura', d: 'Connexions disponibles dans Intervals.icu : elles apportent surtout les données de sommeil et de récupération.'},
-                    {n: 'Apple Watch', d: 'Installez l\'application HealthFit sur votre iPhone, puis configurez l\'envoi automatique de vos séances vers Intervals.icu.'},
+                    {n: 'Coros', d: 'Dans la case « Coros », connectez-vous avec votre compte Coros et cochez le téléchargement. Intervals.icu récupère les activités, le sommeil et la FC de repos, mais pas la VFC : le score de forme sera calculé sans elle.'},
+                    {n: 'Amazfit', d: 'La marque a sa case « Amazfit » dans Paramètres → Connexions d\'Intervals.icu : connectez votre compte Zepp et cochez le téléchargement, même principe que pour les autres.'},
+                    {n: 'Huawei Health', d: 'Dans Paramètres → Connexions d\'Intervals.icu, trouvez « HUAWEI Health », cliquez sur « Connect » et connectez-vous avec votre HUAWEI ID. Puis, dans l\'application HUAWEI Health : Moi → Services tiers → vérifiez que « Health Service Kit » est bien lié, sans quoi aucune donnée n\'arrive. Intervals.icu reçoit le sommeil et la FC de repos, mais pas la VFC (1 an d\'historique maximum).'},
+                    {n: 'WHOOP et Oura', d: 'Chacune a sa case dans Paramètres → Connexions d\'Intervals.icu. Elles apportent le sommeil, la FC de repos et la VFC. Si une donnée manque quelques jours, c\'est en général un souci de synchronisation côté marque : reconnectez la case.'},
+                    {n: 'Apple Watch', d: 'Il n\'y a pas de connexion directe : installez l\'application HealthFit sur votre iPhone (payante, achat unique), puis configurez l\'envoi automatique de vos séances et de vos données de santé vers Intervals.icu.'},
                 ] %}
                     <details>
                         <summary>{{ b.n }}{{ ico.icon('chevron-down', 20) }}</summary>
@@ -39,6 +40,7 @@
                     </details>
                 {% endfor %}
             </div>
+            <div class="banner banner-info mt-3">{{ ico.icon('info', 20) }}<span><strong>Toutes les montres n'envoient pas les mêmes données.</strong> Si votre marque ne transmet pas la VFC (Coros, Huawei), Balise calcule votre score avec ce qu'il reçoit : il reste utile, mais un peu moins précis.</span></div>
             <p class="subtle t-small mt-3">Les menus d'Intervals.icu peuvent évoluer : en cas de doute, consultez leur documentation officielle. Balise est un projet indépendant, non affilié à Intervals.icu ni aux marques citées.</p>
         </li>
 
