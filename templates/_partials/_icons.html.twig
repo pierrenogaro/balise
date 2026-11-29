@@ -1,0 +1,15 @@
+{# Icônes : Lucide (licence ISC) via Symfony UX Icons, fichiers SVG servis en local (assets/icons/lucide).
+   Usage : {{ ico.icon('today', 22) }}  ou un nom Lucide direct : {{ ico.icon('lock-keyhole', 20) }}
+   Tailles du brief : 16 secondaire · 20 standard · 22 navigation · 24 grande action. Trait 2 px, couleur = currentColor. #}
+{% macro icon(name, size = 20) %}
+{% set aliases = {
+    today: 'activity', recovery: 'moon', sport: 'mountain', strength: 'dumbbell', nutrition: 'utensils', coach: 'message-circle',
+    settings: 'settings-2', profile: 'user-round', sleep: 'moon-star', hrv: 'heart-pulse', hr: 'heart', load: 'gauge',
+    duration: 'clock', distance: 'route', elevation: 'mountain', calories: 'flame', water: 'droplet',
+    edit: 'pencil', trash: 'trash-2', calendar: 'calendar-days', chart: 'chart-line',
+    warning: 'triangle-alert', success: 'circle-check', error: 'circle-alert', sync: 'refresh-cw', logout: 'log-out',
+    privacy: 'shield-check', help: 'circle-help', eyeoff: 'eye-off', close: 'x',
+    up: 'arrow-up-right', down: 'arrow-down-right', flat: 'minus', send: 'send-horizontal'
+} %}
+{{ ux_icon('lucide:' ~ (aliases[name] ?? name), {width: size, height: size, 'aria-hidden': 'true', focusable: 'false'}) }}
+{% endmacro %}

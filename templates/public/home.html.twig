@@ -1,0 +1,240 @@
+{% import '_partials/_logo.html.twig' as logo %}
+{# ═════════ Accueil public : la SEULE page de présentation (le tutoriel vidéo y est intégré) ═════════ #}
+{% extends 'base.html.twig' %}
+{% import '_partials/_icons.html.twig' as ico %}
+{% block title %}Chaque jour, un pas de plus{% endblock %}
+{% block header %}{% endblock %}
+{% block main_class %}{% endblock %}
+
+{% block content %}
+{# ───────── 1. HERO : vidéo de montagne en plein cadre (affiche + vidéo seulement si les conditions le permettent) ───────── #}
+<section class="photo photo-left hero relative" aria-labelledby="hero-title"
+         data-controller="herovideo" data-herovideo-mp4-value="/videos/hero-trail.mp4" data-herovideo-webm-value="/videos/hero-trail.webm">
+    <img src="/videos/hero-trail-poster.webp" width="1920" height="1080" alt="Une personne en rouge court sur un plateau de montagne parsemé de névés" fetchpriority="high" class="focal-right">
+    <video data-herovideo-target="video" class="absolute inset-0 -z-[1] h-full w-full object-cover opacity-0 transition-opacity duration-300" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
+
+    <div class="wrap relative flex min-h-[inherit] flex-1 flex-col">
+        {# Navigation du hero : wordmark à gauche, liens à droite #}
+        <div class="flex h-16 items-center gap-4">
+            <span aria-label="Balise" role="img">{{ logo.logo('reverse', 'h-10') }}</span>
+            <div class="flex-1"></div>
+            <nav class="hidden items-center gap-1 lg:flex" aria-label="Navigation de la page">
+                {% for l in [['philosophie', 'Philosophie'], ['fonctionnalites', 'Fonctionnalités'], ['tutoriel', 'Vidéo tuto'], ['confiance', 'Confiance'], ['faq', 'FAQ']] %}
+                    <a class="inline-flex min-h-[44px] items-center px-3 t-small font-semibold text-white no-underline hover:underline" href="#{{ l[0] }}">{{ l[1] }}</a>
+                {% endfor %}
+            </nav>
+            <a class="btn btn-light" href="{{ path('app_login') }}">Connexion</a>
+        </div>
+
+        <div class="flex flex-1 items-end pb-10 md:items-center md:pb-0">
+            <div class="max-w-xl py-10">
+                <p class="eyebrow !text-white/90">Trail · Randonnée · Alpinisme</p>
+                <h1 id="hero-title" class="num t-headline caps mt-3 text-white">Chaque jour, un pas de plus.</h1>
+                <p class="mt-4 text-white/90">Le coach qui relie vos entraînements, votre récupération et votre progression.</p>
+                <div class="mt-6 flex flex-col gap-3 sm:flex-row">
+                    <a class="btn btn-primary w-full sm:w-auto" href="{{ registrationOpen ? path('app_register') : path('app_login') }}">Commencer</a>
+                    <a class="btn btn-light w-full sm:w-auto" href="#philosophie">Découvrir Balise</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<div class="wrap">
+{# ───────── 2. PHILOSOPHIE ───────── #}
+<section id="philosophie" class="section-y scroll-mt-4" aria-labelledby="philo-title">
+    <twig:Photo src="/images/hike.webp" width="1400" height="875" alt="Un randonneur avance seul sur un sentier de crête vers des sommets enneigés" class="aspect-[4/5] md:aspect-[16/9]" focal="right">
+        <h2 id="philo-title" class="num t-headline caps max-w-2xl">La progression se construit pas à pas.</h2>
+        <p class="mt-3 max-w-xl">Comprenez ce que votre corps vous indique. Adaptez votre entraînement. Avancez avec régularité.</p>
+    </twig:Photo>
+</section>
+
+{# ───────── 3. FONCTIONNALITÉS : mosaïque asymétrique ───────── #}
+<section id="fonctionnalites" class="section-y scroll-mt-4" aria-labelledby="feat-title">
+    <h2 id="feat-title" class="num t-headline caps max-w-3xl">Tout votre entraînement, au même endroit.</h2>
+    <div class="mt-8 grid gap-4 md:grid-cols-3 md:grid-rows-2">
+        <twig:Photo src="/images/trail-run.webp" width="1800" height="1202" alt="Un trailer court sur une crête herbeuse face à une chaîne de montagnes dans la brume" class="aspect-[3/2] md:col-span-2 md:row-span-2 md:aspect-auto md:min-h-[520px]" focal="right">
+            <h3 class="num t-title caps">Entraînez-vous au bon moment.</h3>
+            <p class="mt-1 max-w-md">Votre forme et votre charge d'entraînement deviennent plus faciles à comprendre.</p>
+        </twig:Photo>
+        <twig:Photo src="/images/recovery-tent.webp" width="1400" height="934" alt="Une tente orange éclairée de l'intérieur, de nuit, au pied des montagnes" class="aspect-[4/3]">
+            <h3 class="num t-title caps">Donnez sa place à la récupération.</h3>
+            <p class="mt-1">Suivez votre sommeil, votre VFC et votre fréquence cardiaque au repos.</p>
+        </twig:Photo>
+        <twig:Photo src="/images/strength.webp" width="1200" height="1600" alt="Un athlète tient un disque de fonte lors d'une séance de musculation" class="aspect-[4/3]" focal="top">
+            <h3 class="num t-title caps">Construisez une progression durable.</h3>
+            <p class="mt-1">Retrouvez vos séances, votre force et votre évolution dans le temps.</p>
+        </twig:Photo>
+    </div>
+</section>
+
+{# ───────── 4. AUJOURD'HUI ───────── #}
+<section id="aujourdhui" class="section-y scroll-mt-4" aria-labelledby="today-title">
+    <twig:Photo src="/images/sunrise-run.webp" width="1600" height="1049" alt="Silhouette d'une coureuse sur un sentier rocheux au lever du soleil" class="aspect-[4/3] md:aspect-[21/9]">
+        <h2 id="today-title" class="num t-headline caps max-w-2xl">Sachez où vous en êtes.</h2>
+        <p class="mt-3 max-w-xl">Un score de forme lisible, une tendance et une proposition de séance pour avancer avec discernement.</p>
+    </twig:Photo>
+    {# Aperçu du tableau de bord (valeurs d'exemple, annoncées comme telles) #}
+    <div class="mt-6 grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]" role="group" aria-label="Aperçu du tableau de bord, valeurs d'exemple">
+        <div class="card">
+            <p class="t-small muted font-semibold">Forme du jour</p>
+            <p class="mt-1 flex items-baseline gap-2"><span class="num t-display">82</span><span class="muted">/ 100</span></p>
+            <div class="meter mt-3" aria-hidden="true"><i style="width: 82%"></i></div>
+            <p class="mt-3 font-semibold">Votre forme semble favorable aujourd'hui.</p>
+            <p class="subtle t-small mt-2">Exemple de données fictives.</p>
+        </div>
+        <div class="stats cols-4" aria-hidden="true">
+            {% for s in [['moon-star', 'Sommeil', '7,4', 'h'], ['heart-pulse', 'VFC', '62', 'ms'], ['heart', 'FC repos', '52', 'bpm'], ['gauge', 'Charge 7 j', '318', '']] %}
+                <div class="stat"><p class="stat-label">{{ ico.icon(s[0], 16) }}{{ s[1] }}</p><p class="stat-value"><span class="num">{{ s[2] }}</span><span class="stat-unit">{{ s[3] }}</span></p></div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+{# ───────── 5. RÉCUPÉRATION ───────── #}
+<section id="recuperation" class="section-y scroll-mt-4" aria-labelledby="rec-title">
+    <twig:Photo src="/images/recovery-tent.webp" width="1400" height="934" alt="Une tente orange éclairée de nuit entre les sapins, sous un ciel bleu profond" class="aspect-[4/3] md:aspect-[21/9]" focal="bottom">
+        <h2 id="rec-title" class="num t-headline caps max-w-2xl">La progression se prépare aussi au repos.</h2>
+        <p class="mt-3 max-w-xl">Visualisez votre sommeil et les tendances de récupération pour mieux comprendre votre état général.</p>
+    </twig:Photo>
+    <div class="card mt-6">
+        <div class="flex flex-wrap items-baseline justify-between gap-2">
+            <h3 class="num t-title caps">Sommeil, 28 nuits</h3>
+            <span class="badge">Exemple de données fictives</span>
+        </div>
+        <div class="mt-3">{% include '_partials/_chart_responsive.html.twig' with {type: 'bars', charts: sleepCharts, summary: 'Exemple : durée de sommeil sur 28 nuits, autour de 7 heures et demie, cible de 8 heures'} only %}</div>
+    </div>
+</section>
+
+{# ───────── 6. NUTRITION ET MUSCULATION ───────── #}
+<section id="nutrition" class="section-y scroll-mt-4" aria-labelledby="nut-title">
+    <h2 id="nut-title" class="num t-headline caps max-w-3xl">L'entraînement ne s'arrête pas à la séance.</h2>
+    <p class="muted mt-3 max-w-2xl">Gardez une trace de vos repas et de vos séances de renforcement.</p>
+    <div class="mt-8 grid gap-4 md:grid-cols-2">
+        <twig:Photo src="/images/breakfast-mountain.webp" width="1200" height="1800" alt="Une main tient une assiette de fromage et d'œuf dur, avec des montagnes boisées derrière" class="aspect-[3/4]" focal="top">
+            <h3 class="num t-title caps">Prenez soin de votre énergie.</h3>
+            <p class="mt-1">Décrivez ou photographiez un repas : Balise en estime les apports, avec une marge d'incertitude annoncée.</p>
+        </twig:Photo>
+        <twig:Photo src="/images/strength.webp" width="1200" height="1600" alt="Un athlète tient un disque de fonte dans une salle de musculation sombre" class="aspect-[3/4]">
+            <h3 class="num t-title caps">Renforcez-vous séance après séance.</h3>
+            <p class="mt-1">Journal de séries, 1RM estimé et progression de chaque exercice.</p>
+        </twig:Photo>
+    </div>
+</section>
+
+{# ───────── 7. COACH IA ───────── #}
+<section id="coach" class="section-y scroll-mt-4" aria-labelledby="coach-title">
+    <twig:Photo src="/images/coach-climb.webp" width="1400" height="933" alt="Un alpiniste progresse sur un bloc de roche, un sac à dos sur le dos, sous un ciel dégagé" class="aspect-[4/3] md:aspect-[21/9]" focal="left">
+        <h2 id="coach-title" class="num t-headline caps max-w-2xl">Des données qui deviennent des décisions.</h2>
+        <p class="mt-3 max-w-xl">Posez vos questions. Comprenez vos tendances. Recevez des conseils contextualisés à votre activité.</p>
+    </twig:Photo>
+    <p class="muted mt-4 flex max-w-2xl gap-2 t-small">{{ ico.icon('info', 16) }}<span>Le coach accompagne votre réflexion. Il ne remplace ni un professionnel de santé, ni un entraîneur diplômé, et ne pose aucun diagnostic.</span></p>
+</section>
+
+{# ───────── 8. CONNEXION DES MONTRES ───────── #}
+<section id="montres" class="section-y scroll-mt-4" aria-labelledby="watch-title">
+    <twig:Photo src="/images/watch-trail.webp" width="1200" height="1800" alt="Une montre de sport au poignet d'un randonneur, avec un sentier de montagne en arrière-plan" class="aspect-[3/4] md:aspect-[21/9]" focal="top">
+        <h2 id="watch-title" class="num t-headline caps max-w-2xl">Vos données, sans complication.</h2>
+        <p class="mt-3 max-w-xl">Balise récupère vos données via Intervals.icu. Vous gardez le contrôle de vos connexions.</p>
+    </twig:Photo>
+    <div class="mt-6 grid gap-6 md:grid-cols-[2fr_3fr]">
+        <ul class="flex flex-wrap gap-2" aria-label="Marques que vous pouvez connecter à Intervals.icu">
+            {% for b in ['Garmin', 'Suunto', 'Polar', 'Coros', 'Amazfit', 'Huawei Health', 'WHOOP', 'Oura', 'Apple Watch (via HealthFit)'] %}<li class="chip chip-static">{{ b }}</li>{% endfor %}
+        </ul>
+        <p class="muted t-small">La compatibilité dépend de ce qu'Intervals.icu sait synchroniser, et peut évoluer : la liste ci-contre reprend les connexions décrites dans le tutoriel. Pour d'autres marques (Amazfit, Huawei…), vérifiez d'abord la liste des connexions d'Intervals.icu. Évitez de passer par Strava : il ne transmet que la date des séances.</p>
+    </div>
+</section>
+
+{# ───────── 9. TUTORIEL VIDÉO (la page complète est /tuto) ───────── #}
+<section id="tutoriel" class="section-y scroll-mt-4" aria-labelledby="tuto-title">
+    <h2 id="tuto-title" class="num t-headline caps max-w-3xl">Prêt à connecter votre montre ?</h2>
+    <p class="muted mt-3 max-w-2xl">Connectez Intervals.icu en quelques étapes et laissez Balise organiser vos données d'entraînement.</p>
+
+    <div class="mt-8 grid gap-6 lg:grid-cols-[3fr_2fr] lg:items-start">
+        <div>{% include '_partials/_tuto_video.html.twig' %}</div>
+        <div>
+            <h3 class="num t-title caps">La vidéo, en 4 étapes</h3>
+            <ol class="mt-3 divided">
+                <li class="py-3 first:pt-0"><strong>1. Créez votre compte</strong> sur intervals.icu : « Get Started Free » (gratuit).</li>
+                <li class="py-3"><strong>2. Connectez votre montre</strong> : Paramètres → Connexions, puis cochez « Télécharger les données de santé » dans la case de votre marque.</li>
+                <li class="py-3"><strong>3. Récupérez votre clé API</strong> : Paramètres développeur → Clé API (view). Notez aussi votre ID athlète (i…).</li>
+                <li class="py-3"><strong>4. Connectez votre coach</strong> : Réglages → Connexions dans Balise, collez la clé et l'ID, puis testez.</li>
+            </ol>
+            <p class="subtle t-small mt-3">Ne partagez jamais votre clé : elle donne accès à vos données.</p>
+            <a class="btn btn-primary mt-5" href="{{ path('app_tuto') }}">Voir le tutoriel complet {{ ico.icon('chevron-right', 16) }}</a>
+        </div>
+    </div>
+</section>
+
+{# ───────── 10. CONFIANCE ET RGPD ───────── #}
+<section id="confiance" class="section-y scroll-mt-4" aria-labelledby="trust-title">
+    <twig:Photo src="/images/nutrition-hut.webp" width="1400" height="933" alt="Un refuge de montagne en pierre aux volets rouges, face au massif du Mont-Blanc" class="aspect-[4/3] md:aspect-[21/9]" focal="right">
+        <h2 id="trust-title" class="num t-headline caps max-w-2xl">Vos données vous appartiennent.</h2>
+        <p class="mt-3 max-w-xl">Des données de santé ne se confient pas à la légère. Voici ce que Balise fait, et ce qu'il ne fait pas.</p>
+    </twig:Photo>
+    <div class="mt-6 grid gap-8 md:grid-cols-2">
+        <div>
+            <h3 class="num t-title caps">Ce que Balise fait</h3>
+            <ul class="mt-4 divided">
+                {% for r in [
+                    {i: 'privacy', t: 'Confidentialité : chaque utilisateur n\'accède qu\'à ses propres données.'},
+                    {i: 'lock-keyhole', t: 'Clés API chiffrées en base, jamais réaffichées ni envoyées à votre navigateur.'},
+                    {i: 'download', t: 'Export de toutes vos données en JSON, quand vous voulez.'},
+                    {i: 'trash', t: 'Suppression du compte et de toutes les données associées, en un clic.'},
+                    {i: 'file-check', t: 'Consentement explicite pour les données de santé, conservé comme preuve.'},
+                    {i: 'cookie', t: 'Aucun traceur publicitaire ni statistique : seulement le cookie de connexion.'},
+                ] %}
+                    <li class="flex gap-3 py-3 first:pt-0"><span class="text-success">{{ ico.icon(r.i, 20) }}</span><span>{{ r.t }}</span></li>
+                {% endfor %}
+            </ul>
+        </div>
+        <div>
+            <h3 class="num t-title caps">Ce que Balise ne fait pas</h3>
+            <ul class="mt-4 divided">
+                {% for t in [
+                    'Ne revend et ne partage vos données avec aucun annonceur.',
+                    'N\'envoie vos données qu\'à Intervals.icu (pour les lire) et au fournisseur d\'IA que vous choisissez (pour répondre à vos questions), avec votre propre clé.',
+                    'Ne charge aucune police ni aucun script externe.',
+                    'Ne pose aucun diagnostic : Balise n\'est pas un dispositif médical.',
+                ] %}
+                    <li class="flex gap-3 py-3 first:pt-0"><span class="text-danger">{{ ico.icon('close', 20) }}</span><span>{{ t }}</span></li>
+                {% endfor %}
+            </ul>
+            <p class="subtle t-small mt-4">Le code est ouvert (licence MIT) : vous pouvez le lire, le vérifier ou l'héberger vous-même. Détails dans la <a class="underline" href="{{ path('app_privacy') }}">politique de confidentialité</a>.</p>
+        </div>
+    </div>
+</section>
+
+{# ───────── 11. FAQ ───────── #}
+<section id="faq" class="section-y scroll-mt-4 faq" aria-labelledby="faq-title">
+    <h2 id="faq-title" class="num t-headline caps">Questions fréquentes</h2>
+    <div class="mt-6 max-w-3xl divide-y divide-line border-y border-line">
+        {% for q in [
+            {q: 'Comment connecter ma montre ?', a: 'Vous connectez votre montre à Intervals.icu (gratuit), puis vous collez votre clé API Intervals.icu dans Balise, dans Réglages → Connexions. Le tutoriel ci-dessus détaille chaque étape.'},
+            {q: 'Quelles montres sont compatibles ?', a: 'Celles qu\'Intervals.icu sait synchroniser : notamment Garmin, Suunto, Polar, Coros, Amazfit, Huawei Health, WHOOP et Oura, et l\'Apple Watch via l\'application HealthFit. La liste peut évoluer : vérifiez-la dans Intervals.icu.'},
+            {q: 'Comment est calculé le score de forme ?', a: 'C\'est une moyenne pondérée : sommeil 35 %, VFC 30 %, fréquence cardiaque de repos 15 % et charge d\'entraînement 20 %. Les données manquantes sont ignorées, jamais comptées comme zéro, et sans donnée de récupération il n\'y a pas de score. C\'est un repère, pas une mesure médicale.'},
+            {q: 'Mes données sont-elles privées ?', a: 'Oui : chaque compte n\'accède qu\'à ses propres données, les clés API sont chiffrées, et rien n\'est transmis à d\'autres services qu\'Intervals.icu et au fournisseur d\'IA de votre choix (avec votre clé).'},
+            {q: 'Puis-je utiliser Balise sans montre connectée ?', a: 'En partie : vous pouvez saisir vos repas et vos séances de musculation, et discuter avec le coach. Le score de forme et les graphiques de récupération ont besoin des données de votre montre.'},
+            {q: 'Balise remplace-t-il un coach sportif ou un professionnel de santé ?', a: 'Non. Balise aide à comprendre vos données, il ne pose aucun diagnostic. En cas de douleur ou de symptôme inhabituel, consultez un professionnel de santé.'},
+            {q: 'Comment supprimer mon compte ?', a: 'Dans Réglages → Données et confidentialité : exportez vos données si vous le souhaitez, puis supprimez votre compte. Tout est effacé définitivement.'},
+        ] %}
+            <details>
+                <summary>{{ q.q }}{{ ico.icon('chevron-down', 20) }}</summary>
+                <p class="muted max-w-2xl pb-4">{{ q.a }}</p>
+            </details>
+        {% endfor %}
+    </div>
+</section>
+
+{# ───────── 12. APPEL FINAL ───────── #}
+<section class="section-y" aria-labelledby="final-title">
+    <twig:Photo src="/images/sport-ridge.webp" width="1400" height="933" alt="Une cordée progresse sur une arête enneigée sous un ciel bleu" class="aspect-[4/3] md:aspect-[21/9]" focal="top">
+        <h2 id="final-title" class="num t-headline caps max-w-2xl">La montagne se gravit un pas après l'autre.</h2>
+        <p class="mt-3">Commencez par mieux comprendre votre forme.</p>
+        <a class="btn btn-primary mt-5 w-full sm:w-auto" href="{{ registrationOpen ? path('app_register') : path('app_login') }}">Commencer avec Balise</a>
+    </twig:Photo>
+</section>
+</div>
+{% endblock %}
+
+{% block footer %}{% include '_partials/_public_footer.html.twig' %}{% endblock %}

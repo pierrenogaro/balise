@@ -1,0 +1,5 @@
+{% if legal.incomplete %}
+<div class="banner banner-warning" role="alert">
+    <strong>Informations à compléter.</strong> Les coordonnées de l'hébergeur ne sont pas encore renseignées (variables <code>LEGAL_HOST_NAME</code> et <code>LEGAL_HOST_ADDRESS</code>). Ce texte est un modèle de bonne foi : il ne constitue pas un conseil juridique et doit être relu avant toute mise en production.
+</div>
+{% endif %}

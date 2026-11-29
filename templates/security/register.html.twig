@@ -1,0 +1,94 @@
+{% extends 'base.html.twig' %}
+{% import '_partials/_logo.html.twig' as logo %}
+{% import '_partials/_icons.html.twig' as ico %}
+{% import '_partials/_macros.html.twig' as m %}
+{% block title %}Créer un compte{% endblock %}
+{% block header %}{% endblock %}
+{% block main_class %}{% endblock %}
+{% block content %}
+<div class="grid min-h-dvh md:grid-cols-2">
+    <div class="photo photo-left !rounded-none flex h-[190px] items-start md:hidden">
+        <img src="/images/trail-run.webp" width="1800" height="1202" alt="Un trailer court sur une crête herbeuse" fetchpriority="high" class="focal-right">
+        <a href="{{ path('app_home') }}" class="m-4 inline-flex min-h-[44px] items-center" aria-label="Balise, retour à l'accueil">{{ logo.logo('reverse', 'h-9') }}</a>
+    </div>
+    <div class="photo !rounded-none hidden md:flex md:min-h-dvh">
+        <img src="/images/trail-run.webp" width="1800" height="1202" alt="Un trailer court sur une crête herbeuse face à une chaîne de montagnes dans la brume" fetchpriority="high" class="object-[70%_center]">
+        <div class="photo-text flex h-full w-full flex-col justify-between !p-10">
+            <a href="{{ path('app_home') }}" class="inline-flex min-h-[44px] items-center" aria-label="Balise, retour à l'accueil">{{ logo.logo('reverse', 'h-12') }}</a>
+            <div>
+                <p class="num t-headline caps">Un pas après l'autre.</p>
+                <p class="mt-3 max-w-sm">Gratuit, open source, et vos données restent les vôtres.</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="flex items-start justify-center bg-bg px-6 py-8 md:items-center md:py-10">
+        <div class="w-full max-w-[400px]">
+            <h1 class="num t-page caps">Votre progression commence ici.</h1>
+            <p class="muted mt-2">Configurez votre profil en quelques étapes. Vous pourrez modifier chaque réglage plus tard.</p>
+
+            <form method="post" class="mt-8 space-y-5" novalidate data-controller="registration">
+                {% if errors %}
+                    {% set list %}<ul class="list-disc pl-5 space-y-1">{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endset %}
+                    {{ m.banner('danger', 'error', list) }}
+                {% endif %}
+                <div class="flex gap-2" aria-label="Étapes de l'inscription"><span class="badge badge-success" data-registration-target="step">1. Compte</span><span class="badge" data-registration-target="step">2. Profil</span><span class="badge" data-registration-target="step">3. Finaliser</span></div>
+                <fieldset class="space-y-5" data-registration-target="panel">
+                    <legend class="num t-title caps">Votre compte</legend>
+                <div>
+                    <label for="first_name" class="label">Prénom</label>
+                    <input id="first_name" class="field" name="first_name" value="{{ firstName|default('') }}" maxlength="60" autocomplete="given-name" autofocus>
+                </div>
+                <div>
+                    <label for="email" class="label">Adresse e-mail</label>
+                    <input id="email" class="field" type="email" name="email" value="{{ email }}" autocomplete="email" required>
+                </div>
+                <div data-controller="password">
+                    <label for="password" class="label">Mot de passe</label>
+                    <div class="relative">
+                        <input id="password" class="field !pr-12" type="password" name="password" autocomplete="new-password" minlength="12" required data-password-target="input" aria-describedby="pw-hint">
+                        <button type="button" class="btn icon-btn absolute right-0 top-0 !min-h-[48px]" data-password-target="button" data-action="password#toggle" aria-label="Afficher le mot de passe" aria-pressed="false">
+                            <span data-password-target="on">{{ ico.icon('eye', 20) }}</span><span data-password-target="off" hidden>{{ ico.icon('eyeoff', 20) }}</span>
+                        </button>
+                    </div>
+                    <p id="pw-hint" class="hint">12 caractères minimum. Une phrase facile à retenir fait très bien l'affaire.</p>
+                </div>
+                <div>
+                    <label for="password_confirm" class="label">Confirmation du mot de passe</label>
+                    <input id="password_confirm" class="field" type="password" name="password_confirm" autocomplete="new-password" minlength="12" required>
+                </div>
+                    <button class="btn btn-primary w-full" type="button" data-action="registration#next">Continuer</button>
+                </fieldset>
+
+                <fieldset class="space-y-4" data-registration-target="panel" hidden>
+                    <legend class="num t-title caps">Vos objectifs</legend>
+                    <p class="muted t-small">Ces réglages servent à personnaliser les graphiques et les conseils.</p>
+                    <div><label for="weight" class="label">Poids (kg, facultatif)</label><input id="weight" class="field" type="number" name="weight" min="30" max="250" step="0.1" inputmode="decimal" value="{{ weight }}" placeholder="72"></div>
+                    <div><label for="sleep_target_hours" class="label">Objectif de sommeil (heures)</label><input id="sleep_target_hours" class="field" type="number" name="sleep_target_hours" min="4" max="12" step="0.25" inputmode="decimal" value="{{ sleepTargetHours }}" required></div>
+                    <div><label for="goal" class="label">Objectif de poids</label><select id="goal" name="goal" class="field">{% for item in goals %}<option value="{{ item.value }}" {{ item == goal ? 'selected' : '' }}>{{ item.label }}</option>{% endfor %}</select></div>
+                    <div><label for="tone" class="label">Ton du coach</label><select id="tone" name="tone" class="field">{% for item in tones %}<option value="{{ item.value }}" {{ item == tone ? 'selected' : '' }}>{{ item.label }}</option>{% endfor %}</select></div>
+                    <div><label for="target_event" class="label">Objectif précis (facultatif)</label><input id="target_event" class="field" name="target_event" maxlength="255" value="{{ targetEvent }}" placeholder="Ex. Trail de 45 km en septembre"></div>
+                    <label class="check"><input type="checkbox" name="daily_report" value="1" {{ dailyReportEnabled ? 'checked' : '' }}><span class="t-small"><strong>Bilan quotidien automatique</strong><br>Prépare un bilan chaque matin. Si vous ajoutez une clé d'IA plus tard, il utilisera cette clé ; sinon le bilan reste simple.</span></label>
+                    <div class="flex gap-3"><button class="btn" type="button" data-action="registration#previous">Retour</button><button class="btn btn-primary flex-1" type="button" data-action="registration#next">Continuer</button></div>
+                </fieldset>
+
+                <fieldset class="space-y-4 border-t border-line pt-5" data-registration-target="panel" hidden>
+                    <legend class="sr-only">Finaliser</legend>
+                    <h2 class="num t-title caps">Prêt à commencer</h2>
+                    <p class="muted t-small">La connexion à votre montre et votre fournisseur d'IA est facultative pour l'instant. Le <a class="underline" href="{{ path('app_tuto') }}" target="_blank">tutoriel</a> explique comment ajouter les clés API quand vous serez prêt.</p>
+                    <label class="check"><input type="checkbox" name="accept_terms" value="1" required>
+                        <span class="t-small">J'accepte les <a class="underline" href="{{ path('app_terms') }}" target="_blank">conditions d'utilisation</a> et la <a class="underline" href="{{ path('app_privacy') }}" target="_blank">politique de confidentialité</a>.</span></label>
+                    <label class="check"><input type="checkbox" name="accept_health" value="1" required>
+                        <span class="t-small"><strong>Données de santé.</strong> J'autorise Balise à traiter mes données de santé et de sport pour me fournir le service, et à en transmettre un résumé au fournisseur d'IA que je choisis pour générer mes conseils. Je peux retirer ce consentement à tout moment en supprimant mon compte.</span></label>
+                    <div class="flex gap-3"><button class="btn" type="button" data-action="registration#previous">Retour</button><button class="btn btn-primary flex-1" type="submit">Créer mon compte</button></div>
+                </fieldset>
+
+                <input type="hidden" name="_token" value="{{ csrf_token('register') }}">
+            </form>
+
+            <hr class="my-8 border-line">
+            <p class="muted">Déjà inscrit ? <a class="font-semibold underline text-accent-text" href="{{ path('app_login') }}">Se connecter</a></p>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,37 @@
+{% import '_partials/_logo.html.twig' as logo %}
+{% import '_partials/_icons.html.twig' as ico %}
+<footer class="mt-8 border-t border-line">
+    <div class="wrap grid gap-8 py-10 md:grid-cols-[1fr_auto]">
+        <div>
+            <span class="inline-block">{{ logo.logo('auto', 'h-12') }}</span>
+            <p class="muted mt-2 max-w-md">Un pas après l'autre. Projet indépendant et open source (licence MIT), non affilié à Intervals.icu ni aux marques de montres citées.</p>
+            <p class="subtle t-small mt-3 max-w-xl">Balise n'est pas un dispositif médical et ne remplace pas l'avis d'un professionnel de santé.</p>
+        </div>
+        <nav aria-label="Liens du pied de page">
+            <ul class="flex flex-wrap gap-x-6 gap-y-1 md:flex-col">
+                <li><a class="inline-flex min-h-[44px] items-center" href="{{ path('app_tuto') }}">Tutoriel</a></li>
+                <li><a class="inline-flex min-h-[44px] items-center" href="{{ path('app_privacy') }}">Confidentialité</a></li>
+                <li><a class="inline-flex min-h-[44px] items-center" href="{{ path('app_terms') }}">Conditions</a></li>
+                <li><a class="inline-flex min-h-[44px] items-center" href="{{ path('app_legal') }}">Mentions légales</a></li>
+                {% if legal.email|default('') %}<li><a class="inline-flex min-h-[44px] items-center" href="mailto:{{ legal.email }}">Contact</a></li>{% endif %}
+                <li><a class="inline-flex min-h-[44px] items-center" href="{{ path('app_login') }}">Connexion</a></li>
+            </ul>
+        </nav>
+    </div>
+    <div class="wrap border-t border-line py-6">
+        <p class="subtle t-small">Photos libres de droit via <a href="https://unsplash.com" rel="noopener noreferrer" target="_blank">Unsplash</a> :
+            <a href="https://unsplash.com/@asoggetti" rel="noopener noreferrer" target="_blank">Alessio Soggetti</a>,
+            <a href="https://unsplash.com/@hagwall" rel="noopener noreferrer" target="_blank">@hagwall</a>,
+            <a href="https://unsplash.com/@aaronbrogden" rel="noopener noreferrer" target="_blank">@aaronbrogden</a>,
+            <a href="https://unsplash.com/@ventiviews" rel="noopener noreferrer" target="_blank">@ventiviews</a>,
+            <a href="https://unsplash.com/@neom" rel="noopener noreferrer" target="_blank">NEOM</a>,
+            <a href="https://unsplash.com/@luca42" rel="noopener noreferrer" target="_blank">Luca Baggio</a>,
+            <a href="https://unsplash.com/@pancakeeater" rel="noopener noreferrer" target="_blank">Valentin Klopfenstein</a>,
+            <a href="https://unsplash.com/@anant347" rel="noopener noreferrer" target="_blank">Anant Chandra</a>,
+            <a href="https://unsplash.com/@bradbarmore" rel="noopener noreferrer" target="_blank">Brad Barmore</a>,
+            <a href="https://unsplash.com/@nsobject" rel="noopener noreferrer" target="_blank">Artem Horovenko</a>,
+            <a href="https://unsplash.com/@_katishna_" rel="noopener noreferrer" target="_blank">Katya Azimova</a>.
+            Vidéo : <a href="https://www.pexels.com/video/aerial-footage-of-a-person-running-on-the-mountain-8241449/" rel="noopener noreferrer" target="_blank">ArtHouse Studio</a> via Pexels.
+            Icônes <a href="https://lucide.dev" rel="noopener noreferrer" target="_blank">Lucide</a> (licence ISC).</p>
+    </div>
+</footer>

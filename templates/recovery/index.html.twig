@@ -1,0 +1,89 @@
+{% extends 'base.html.twig' %}
+{% import '_partials/_macros.html.twig' as m %}
+{% import '_partials/_icons.html.twig' as ico %}
+{% set active = 'recovery' %}
+{% block title %}Récupération{% endblock %}
+{% block content %}
+{% include '_partials/_pagehead.html.twig' with {title: 'Récupération', subtitle: 'Observez les tendances, pas seulement une nuit.', photo: '/images/recovery-tent.webp', alt: 'Une tente orange éclairée de nuit entre les sapins'} only %}
+
+<p class="mt-3"><a class="btn" href="{{ path('app_journal') }}">{{ ico.icon('calendar', 20) }} Détail jour par jour</a></p>
+
+{% if not hasData %}
+    <section class="card mt-6 py-10 text-center">
+        <h2 class="num t-title caps">Vos tendances apparaîtront ici.</h2>
+        <p class="muted mt-2">Elles s'afficheront après la synchronisation de vos premières données. Connectez votre montre dans les <a class="underline" href="{{ path('app_settings') }}#connexions">réglages</a>.</p>
+    </section>
+{% else %}
+<div class="mt-6 space-y-4">
+    {# 1. Indicateur de sommeil #}
+    <section aria-label="Sommeil de la dernière nuit">
+        <div class="stats">
+            {{ m.stat('Dernière nuit', lastSleep is not null ? lastSleep|num(1) : 'n/a', 'h', trend(lastSleep, sleepAvg, true), 'sleep') }}
+            {{ m.stat('Moyenne sur 28 nuits', sleepAvg|num(1), 'h', null, 'calendar') }}
+        </div>
+        <p class="subtle t-small mt-2">La flèche compare la dernière nuit à votre moyenne.</p>
+    </section>
+
+    {# 2. Sommeil, 28 nuits #}
+    <section class="card" aria-labelledby="sleep-title">
+        <div class="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 id="sleep-title" class="num t-title caps">Sommeil, 28 nuits</h2>
+            <p class="t-small muted">Moyenne <strong class="text-ink">{{ sleepAvg|num(1) }} h</strong> · cible {{ sleepTargetHours|num(2) }} h</p>
+        </div>
+        <div class="mt-3">{% include '_partials/_chart_responsive.html.twig' with {type: 'bars', charts: sleepCharts, summary: 'Durée de sommeil des 28 dernières nuits, moyenne ' ~ sleepAvg|num(1) ~ ' heures, cible ' ~ sleepTargetHours|num(2) ~ ' heures'} only %}</div>
+        <p class="subtle t-small mt-2">Les barres ambre signalent les nuits de moins de 6 h 30. Une nuit absente correspond à une donnée non disponible.</p>
+    </section>
+
+    {# 3 et 4. VFC et FC au repos #}
+    <div class="grid gap-4 lg:grid-cols-2">
+        <section class="card" aria-labelledby="hrv-title">
+            <div class="flex flex-wrap items-baseline justify-between gap-2">
+                <h2 id="hrv-title" class="num t-title caps">VFC</h2>
+                <p class="t-small muted">Moyenne <strong class="text-ink">{{ hrvAvg|num }} ms</strong></p>
+            </div>
+            <div class="mt-3">{% include '_partials/_chart_responsive.html.twig' with {type: 'line', charts: hrvCharts, summary: 'Variabilité cardiaque sur 28 jours, moyenne ' ~ hrvAvg|num ~ ' millisecondes'} only %}</div>
+            <p class="subtle t-small mt-2">Une VFC au-dessus de votre moyenne (pointillés) est plutôt favorable.</p>
+        </section>
+        <section class="card" aria-labelledby="rhr-title">
+            <div class="flex flex-wrap items-baseline justify-between gap-2">
+                <h2 id="rhr-title" class="num t-title caps">FC au repos</h2>
+                <p class="t-small muted">Moyenne <strong class="text-ink">{{ rhrAvg|num }} bpm</strong></p>
+            </div>
+            <div class="mt-3">{% include '_partials/_chart_responsive.html.twig' with {type: 'line', charts: rhrCharts, summary: 'Fréquence cardiaque de repos sur 28 jours, moyenne ' ~ rhrAvg|num ~ ' battements par minute'} only %}</div>
+            <p class="subtle t-small mt-2">Une FC de repos sous votre moyenne est plutôt favorable.</p>
+        </section>
+    </div>
+
+    {# 5. Lecture des tendances #}
+    {% if insights %}
+    <section class="card" aria-labelledby="read-title">
+        <h2 id="read-title" class="num t-title caps">Lecture des tendances</h2>
+        <ul class="mt-3 divided">{% for i in insights %}<li class="py-2 first:pt-0">{{ i }}</li>{% endfor %}</ul>
+        <p class="subtle t-small mt-3">Lecture simple générée par des règles, sans diagnostic. Pour aller plus loin : <a class="underline" href="{{ path('app_coach') }}">demandez à votre coach</a>.</p>
+    </section>
+    {% endif %}
+
+    <section class="card" aria-labelledby="nights-title">
+        <h2 id="nights-title" class="num t-title caps">Les 7 dernières nuits</h2>
+        <div class="mt-3 overflow-x-auto">
+            <table class="w-full t-small">
+                <caption class="sr-only">Détail des 7 dernières nuits : sommeil, score, VFC, fréquence cardiaque de repos et SpO2</caption>
+                <thead><tr class="text-left muted"><th scope="col" class="py-2 pr-3 font-semibold">Date</th><th scope="col" class="py-2 pr-3 font-semibold">Sommeil</th><th scope="col" class="py-2 pr-3 font-semibold">Score</th><th scope="col" class="py-2 pr-3 font-semibold">VFC</th><th scope="col" class="py-2 pr-3 font-semibold">FC repos</th><th scope="col" class="py-2 font-semibold">SpO₂</th></tr></thead>
+                <tbody>
+                {% for w in lastNights %}
+                    <tr class="border-t border-line">
+                        <th scope="row" class="py-2 pr-3 text-left font-semibold">{{ w.day|date('d/m') }}</th>
+                        <td class="py-2 pr-3">{{ w.sleepHours is not null ? w.sleepHours|num(1) ~ ' h' : 'n/a' }}</td>
+                        <td class="py-2 pr-3">{{ w.sleepScore|num }}</td>
+                        <td class="py-2 pr-3">{{ w.hrv is not null ? w.hrv|num ~ ' ms' : 'n/a' }}</td>
+                        <td class="py-2 pr-3">{{ w.restingHr is not null ? w.restingHr|num ~ ' bpm' : 'n/a' }}</td>
+                        <td class="py-2">{{ w.spo2 is not null ? w.spo2|num ~ ' %' : 'n/a' }}</td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+{% endif %}
+{% endblock %}

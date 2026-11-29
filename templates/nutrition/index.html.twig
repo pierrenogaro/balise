@@ -1,0 +1,89 @@
+{% extends 'base.html.twig' %}
+{% import '_partials/_macros.html.twig' as m %}
+{% import '_partials/_icons.html.twig' as ico %}
+{% set active = 'nutrition' %}
+{% block title %}Nutrition{% endblock %}
+{% block content %}
+{% include '_partials/_pagehead.html.twig' with {title: 'Nutrition', subtitle: 'Gardez une vision simple de vos apports.', photo: '/images/breakfast-mountain.webp', alt: 'Une main tient une assiette de fromage et d\'œuf dur, des montagnes boisées derrière', focal: 'bottom'} only %}
+
+<p class="mt-3"><a class="btn" href="{{ path('app_journal') }}">{{ ico.icon('calendar', 20) }} Détail jour par jour</a></p>
+
+{# 1. Résumé quotidien #}
+<section class="card mt-6" aria-labelledby="day-title">
+    <h2 id="day-title" class="num t-title caps">Aujourd'hui</h2>
+    {% if targets %}
+        {% set pct = min(100, (totals.kcal / targets.kcal * 100)|round) %}
+        <p class="mt-2 flex items-baseline gap-2"><span class="num t-display">{{ totals.kcal }}</span><span class="muted">/ {{ targets.kcal }} kcal environ</span></p>
+        <div class="meter mt-2" role="progressbar" aria-valuenow="{{ totals.kcal }}" aria-valuemin="0" aria-valuemax="{{ targets.kcal }}" aria-label="Calories du jour"><i style="width: {{ pct }}%"></i></div>
+        <p class="muted t-small mt-2">Repère indicatif : dépense de base {{ targets.baseKcal }} kcal + séances du jour {{ activityKnown ? targets.activityKcal ~ ' kcal' : '(non disponibles)' }}. Ce n'est pas une obligation : l'important est la régularité et l'énergie disponible pour votre activité.</p>
+        <dl class="mt-4 grid grid-cols-3 divide-x divide-line t-small">
+            <div class="pr-3"><dt class="muted font-semibold">Protéines</dt><dd class="mt-1"><span class="num t-title">{{ totals.protein|round }}</span> g<br><span class="muted">repère {{ targets.proteinMin }}–{{ targets.proteinMax }} g</span></dd></div>
+            <div class="px-3"><dt class="muted font-semibold">Glucides</dt><dd class="mt-1"><span class="num t-title">{{ totals.carbs|round }}</span> g<br><span class="muted">≈ {{ targets.carbs }} g</span></dd></div>
+            <div class="pl-3"><dt class="muted font-semibold">Lipides</dt><dd class="mt-1"><span class="num t-title">{{ totals.fat|round }}</span> g<br><span class="muted">≈ {{ targets.fat }} g</span></dd></div>
+        </dl>
+    {% else %}
+        <p class="mt-2 flex items-baseline gap-2"><span class="num t-display">{{ totals.kcal }}</span><span class="muted">kcal</span></p>
+        <p class="muted t-small mt-2">Renseignez votre poids dans les <a class="underline" href="{{ path('app_settings') }}#profil">réglages</a> pour obtenir un repère calorique.</p>
+    {% endif %}
+    <p class="banner banner-info mt-4">{{ ico.icon('info', 20) }}<span>Ces valeurs sont des <strong>estimations</strong> à l'incertitude importante (souvent ± 20 % ou plus), pas des mesures.</span></p>
+</section>
+
+{# 3. Ajout d'un repas : décrire / photographier → analyser → ajouter #}
+<section class="card mt-4" aria-labelledby="add-title" data-controller="meal" data-meal-url-value="{{ path('app_nutrition_analyze') }}">
+    <h2 id="add-title" class="num t-title caps">Ajouter un repas</h2>
+    <form data-action="submit->meal#analyze" class="mt-4 space-y-4" novalidate>
+        <div>
+            <label for="description" class="label">Décrire mon repas</label>
+            <input id="description" class="field" type="text" maxlength="500" data-meal-target="description" placeholder="Ex. 2 œufs, 2 tranches de pain complet, un avocat" autocomplete="off">
+        </div>
+        <div class="flex flex-wrap items-center gap-3">
+            <label class="btn cursor-pointer">{{ ico.icon('camera', 20) }} Photographier mon repas
+                <input type="file" accept="image/jpeg,image/png,image/webp" capture="environment" class="sr-only" data-meal-target="photo" data-action="meal#pickPhoto">
+            </label>
+            <span class="t-small muted" data-meal-target="photoName"></span>
+            <button class="btn btn-primary sm:ml-auto" type="submit" data-meal-target="analyzeButton">Analyser le repas</button>
+        </div>
+        <p class="t-small font-semibold text-danger" role="alert" data-meal-target="error" hidden></p>
+    </form>
+
+    <form method="post" action="{{ path('app_nutrition_add') }}" class="mt-5 space-y-3 border-t border-line pt-5" data-meal-target="result" hidden>
+        <input type="hidden" name="_token" value="{{ csrf_token('app') }}">
+        <p class="font-semibold" data-meal-target="summary" aria-live="polite"></p>
+        <input type="hidden" name="name" data-meal-target="name"><input type="hidden" name="kcal" data-meal-target="kcal">
+        <input type="hidden" name="protein" data-meal-target="protein"><input type="hidden" name="carbs" data-meal-target="carbs">
+        <input type="hidden" name="fat" data-meal-target="fat"><input type="hidden" name="advice" data-meal-target="advice">
+        <p class="t-small muted">Estimation indicative : vérifiez qu'elle vous paraît cohérente avant de l'ajouter.</p>
+        <button class="btn btn-primary" type="submit">{{ ico.icon('plus', 20) }} Ajouter un repas</button>
+    </form>
+
+    {% if recent %}
+    <div class="mt-5 border-t border-line pt-5">
+        <p class="t-small muted font-semibold">Rajouter en un geste</p>
+        <ul class="mt-2 flex flex-wrap gap-2">
+            {% for r in recent %}
+                <li><form method="post" action="{{ path('app_nutrition_repeat', {id: r.id}) }}"><input type="hidden" name="_token" value="{{ csrf_token('app') }}"><button class="chip" type="submit">{{ ico.icon('repeat', 16) }}{{ r.name|length > 28 ? r.name|slice(0, 28) ~ '…' : r.name }} · {{ r.kcal }} kcal</button></form></li>
+            {% endfor %}
+        </ul>
+    </div>
+    {% endif %}
+</section>
+
+{# 2. Journal alimentaire #}
+<section class="mt-8" aria-labelledby="meals-title">
+    <h2 id="meals-title" class="num t-title caps">Journal du jour</h2>
+    <ul class="mt-3 divided card !p-0">
+        {% for ml in meals %}
+            <li class="flex items-start justify-between gap-3 p-4">
+                <div class="min-w-0">
+                    <p class="font-semibold">{{ ml.name }}</p>
+                    <p class="t-small muted">{{ ml.eatenAt|date('H:i') }} · {{ ml.kcal }} kcal · P {{ ml.protein|round }} g · G {{ ml.carbs|round }} g · L {{ ml.fat|round }} g</p>
+                    {% if ml.advice %}<p class="t-small mt-1">{{ ml.advice }}</p>{% endif %}
+                </div>
+                <form method="post" action="{{ path('app_nutrition_delete', {id: ml.id}) }}"><input type="hidden" name="_token" value="{{ csrf_token('app') }}"><button class="btn icon-btn muted" type="submit" aria-label="Supprimer {{ ml.name }}">{{ ico.icon('trash', 20) }}</button></form>
+            </li>
+        {% else %}
+            <li class="p-4 muted">Aucun repas enregistré aujourd'hui. Prenez soin de votre énergie : ajoutez votre prochain repas quand vous voulez.</li>
+        {% endfor %}
+    </ul>
+</section>
+{% endblock %}

@@ -1,0 +1,11 @@
+{#
+  Photo avec texte posé dessus (voile progressif intégré pour garantir la lisibilité).
+  Props : src (webp local), alt, width, height, class (ratio, hauteur…), veil ('bottom' par défaut | 'left'),
+          focal ('', 'top', 'left', 'right'), lazy (true par défaut), align ('end' par défaut | 'center')
+  Le contenu du composant (le « bloc ») est le texte affiché sur la photo.
+#}
+{% props src, alt = '', width = 1400, height = 933, class = '', veil = 'bottom', focal = '', lazy = true, align = 'end' %}
+<div class="photo {{ veil == 'left' ? 'photo-left' : '' }} {{ focal ? 'focal-' ~ focal : '' }} flex {{ align == 'center' ? 'items-center' : 'items-end' }} {{ class }}">
+    <img src="{{ src }}" width="{{ width }}" height="{{ height }}" alt="{{ alt }}" {{ lazy ? 'loading="lazy" decoding="async"' : 'fetchpriority="high"' }}>
+    <div class="photo-text w-full">{% block content %}{% endblock %}</div>
+</div>

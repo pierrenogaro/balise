@@ -1,0 +1,31 @@
+{% import '_partials/_icons.html.twig' as ico %}
+
+{# Flèche de tendance vs la moyenne de l'utilisateur. t = résultat de trend().
+   L'information n'est pas portée par la seule couleur : flèche + libellé (« En hausse de 9 % »). #}
+{% macro trend(t, suffix = 'vs votre moyenne') %}
+{% import '_partials/_icons.html.twig' as ico %}
+{% if t is not null %}
+<span class="trend" data-tone="{{ t.tone }}">
+    {{ ico.icon(t.dir, 16) }}
+    <span>{{ t.dir == 'flat' ? 'Stable' : t.pct ~ ' %' }}</span>
+    <span class="sr-only">{{ t.dir == 'flat' ? 'stable' : (t.dir == 'up' ? 'en hausse' : 'en baisse') }} {{ suffix }}</span>
+</span>
+{% endif %}
+{% endmacro %}
+
+{# Cellule de la rangée de chiffres : libellé, valeur, unité, tendance. À placer dans <div class="stats cols-4">. #}
+{% macro stat(label, value, unit = '', t = null, icon = null) %}
+{% import _self as m %}
+{% import '_partials/_icons.html.twig' as ico %}
+<div class="stat">
+    <p class="stat-label">{% if icon %}{{ ico.icon(icon, 16) }}{% endif %}{{ label }}</p>
+    <p class="stat-value"><span class="num">{{ value }}</span>{% if value != 'n/a' and unit %}<span class="stat-unit">{{ unit }}</span>{% endif %}</p>
+    <div class="mt-1 min-h-[1.25rem]">{{ m.trend(t) }}</div>
+</div>
+{% endmacro %}
+
+{# Bandeau d'information : tone = info | warning | success | danger #}
+{% macro banner(tone, icon, html) %}
+{% import '_partials/_icons.html.twig' as ico %}
+<div class="banner banner-{{ tone }}" role="{{ tone in ['danger', 'warning'] ? 'alert' : 'status' }}">{{ ico.icon(icon, 20) }}<div>{{ html|raw }}</div></div>
+{% endmacro %}

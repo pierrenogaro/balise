@@ -1,0 +1,42 @@
+{% extends 'base.html.twig' %}
+{% import '_partials/_icons.html.twig' as ico %}
+{% import '_partials/_macros.html.twig' as m %}
+{% set active = 'coach' %}
+{% block title %}Coach{% endblock %}
+{% block main_class %}wrap pt-6 md:pt-8 pb-40 md:pb-32{% endblock %}
+{% block content %}
+<div data-controller="coach" data-coach-url-value="{{ path('app_coach_chat') }}" data-coach-history-value="{{ history|json_encode|e('html_attr') }}">
+    {% include '_partials/_pagehead.html.twig' with {title: 'Votre coach', subtitle: 'Des réponses liées à votre activité réelle.', photo: '/images/coach-climb.webp', alt: 'Un alpiniste progresse sur un bloc de roche sous un ciel dégagé'} only %}
+
+    <div class="wrap-narrow mt-6">
+        {% if not aiConfigured %}
+            <div class="mb-6">{{ m.banner('warning', 'warning', '<strong>Votre coach a besoin de votre clé API d\'IA.</strong> Ajoutez-la dans <a class="underline" href="' ~ path('app_settings') ~ '#connexions">Réglages → Connexions</a> (le <a class="underline" href="' ~ path('app_tuto') ~ '">tutoriel</a> explique comment l\'obtenir).') }}</div>
+        {% endif %}
+
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <p class="t-small muted">Les 40 derniers messages sont affichés.</p>
+            {% if history is not empty %}<form method="post" action="{{ path('app_coach_history_clear') }}"><input type="hidden" name="_token" value="{{ csrf_token('app') }}"><button class="btn btn-tertiary" type="submit">{{ ico.icon('trash', 16) }} Effacer l'historique</button></form>{% endif %}
+        </div>
+        <div data-coach-target="log" class="mt-4 space-y-6" aria-live="polite" aria-label="Conversation"></div>
+
+        <div data-coach-target="empty" class="mt-6">
+            <p class="t-small muted font-semibold">Pour commencer</p>
+            <ul class="mt-2 flex flex-wrap gap-2" aria-label="Suggestions de questions">
+                {% for s in suggestions %}
+                    <li><button type="button" class="chip" data-action="coach#suggest" data-coach-text-param="{{ s }}" {{ aiConfigured ? '' : 'disabled' }}>{{ s }}</button></li>
+                {% endfor %}
+            </ul>
+        </div>
+        <p class="subtle t-small mt-8">Le coach vous accompagne dans votre réflexion, il ne remplace pas un professionnel de santé. En cas de douleur ou de symptôme inhabituel, consultez-en un.</p>
+    </div>
+
+    {# Champ de saisie fixé en bas (au-dessus de la barre d'onglets sur mobile) #}
+    <form class="fixed inset-x-0 bottom-[calc(68px+env(safe-area-inset-bottom))] z-20 border-t border-line bg-surface p-3 md:bottom-0" data-action="submit->coach#submit">
+        <div class="wrap wrap-narrow flex items-end gap-2 !px-0">
+            <label for="chat-input" class="sr-only">Votre message</label>
+            <textarea id="chat-input" class="field max-h-40 flex-1" rows="1" data-coach-target="input" data-action="keydown->coach#key input->coach#grow" maxlength="2000" placeholder="Écrivez votre question…" {{ aiConfigured ? '' : 'disabled' }}></textarea>
+            <button class="btn btn-primary !min-h-[48px]" type="submit" data-coach-target="send" aria-label="Envoyer" {{ aiConfigured ? '' : 'disabled' }}>{{ ico.icon('send', 20) }}</button>
+        </div>
+    </form>
+</div>
+{% endblock %}

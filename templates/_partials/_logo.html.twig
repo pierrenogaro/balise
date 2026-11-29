@@ -1,0 +1,12 @@
+{# Logo BALISE (fourni par l'équipe : montagne + nom + barre terracotta). Ne pas le redessiner.
+   - variant « auto » : s'adapte au thème (version d'origine en clair, version inversée en sombre)
+   - variant « reverse » : version inversée, pour fond sombre ou photo (texte blanc, barre terracotta conservée)
+   Usage : {{ logo.logo('auto', 'h-9') }}   (la hauteur se règle avec une classe Tailwind) #}
+{% macro logo(variant = 'auto', class = 'h-9') %}
+{% if variant == 'reverse' %}
+    <img src="/images/logo-reverse.webp" width="900" height="391" alt="Balise" class="{{ class }} w-auto">
+{% else %}
+    <img src="/images/logo.webp" width="900" height="391" alt="Balise" class="logo-on-light {{ class }} w-auto">
+    <img src="/images/logo-reverse.webp" width="900" height="391" alt="" aria-hidden="true" class="logo-on-dark {{ class }} w-auto">
+{% endif %}
+{% endmacro %}

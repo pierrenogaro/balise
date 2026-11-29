@@ -1,0 +1,84 @@
+{# Page « Tutoriel » : même parcours que la vidéo (4 étapes), puis l'ajout de la clé d'IA pour le coach. #}
+{% extends 'public/_layout.html.twig' %}
+{% import '_partials/_icons.html.twig' as ico %}
+{% import '_partials/_macros.html.twig' as m %}
+{% block title %}Tutoriel : connecter votre montre à votre coach{% endblock %}
+
+{% block content %}
+<article class="pb-8">
+    <p class="eyebrow">Tutoriel</p>
+    <h1 class="num t-page caps mt-2">Connecter votre montre à votre coach.</h1>
+    <p class="muted mt-3">En 4 étapes, grâce à Intervals.icu (gratuit). Suivez la vidéo (1 minute, avec le son) ou les instructions écrites ci-dessous. Compatible : Suunto, Garmin, Polar, Coros, WHOOP, Oura, Amazfit…</p>
+
+    <div class="mt-6">{% include '_partials/_tuto_video.html.twig' %}</div>
+
+    <ol class="mt-10 space-y-8">
+        <li>
+            <h2 class="num t-title caps">Étape 1 · Créez votre compte Intervals.icu</h2>
+            <p class="muted mt-2">Allez sur <a class="underline" href="https://intervals.icu" rel="noopener noreferrer" target="_blank">intervals.icu</a> et cliquez sur <strong class="text-ink">« Get Started Free »</strong>. Le compte est gratuit : c'est lui qui récupère les données de votre montre.</p>
+        </li>
+
+        <li>
+            <h2 class="num t-title caps">Étape 2 · Connectez votre montre</h2>
+            <p class="muted mt-2">Dans Intervals.icu : <strong class="text-ink">Paramètres → Connexions</strong>. Dans la case de la marque de votre montre, connectez-vous puis cochez <strong class="text-ink">« Télécharger les données de santé »</strong> (en plus des activités). Pour Garmin, Polar, Coros, WHOOP…, c'est le même principe.</p>
+            <p class="muted mt-2"><strong class="text-ink">Ne passez pas par Strava</strong> : il ne transmet que la date des séances, pas les détails.</p>
+            <div class="banner banner-info mt-3">{{ ico.icon('info', 20) }}<span><strong>Besoin de votre historique ?</strong> Intervals.icu n'importe en général que les données postérieures à la connexion. Dans la case de votre marque, utilisez « Téléch. d'anciennes données » pour récupérer les séances et mesures passées.</span></div>
+            <div class="faq mt-4 divide-y divide-line border-y border-line">
+                {% for b in [
+                    {n: 'Garmin', d: 'Dans la case « Garmin Connect », autorisez le partage puis cochez « Télécharger les données de santé » (sommeil, VFC, FC de repos, SpO₂…).'},
+                    {n: 'Suunto', d: 'Dans la case « Suunto », connectez-vous à votre compte Suunto, cochez le téléchargement des activités et des données de santé.'},
+                    {n: 'Polar', d: 'Dans la case « Polar », connectez-vous avec votre compte Polar Flow, puis cochez le téléchargement des données de santé.'},
+                    {n: 'Coros', d: 'Dans la case « Coros », connectez-vous avec votre compte Coros et cochez le téléchargement.'},
+                    {n: 'Amazfit et Huawei Health', d: 'Ces deux marques ont aussi leur case dans Paramètres → Connexions d\'Intervals.icu : même principe que pour les autres.'},
+                    {n: 'WHOOP et Oura', d: 'Connexions disponibles dans Intervals.icu : elles apportent surtout les données de sommeil et de récupération.'},
+                    {n: 'Apple Watch', d: 'Installez l\'application HealthFit sur votre iPhone, puis configurez l\'envoi automatique de vos séances vers Intervals.icu.'},
+                ] %}
+                    <details>
+                        <summary>{{ b.n }}{{ ico.icon('chevron-down', 20) }}</summary>
+                        <p class="muted pb-4">{{ b.d }}</p>
+                    </details>
+                {% endfor %}
+            </div>
+            <p class="subtle t-small mt-3">Les menus d'Intervals.icu peuvent évoluer : en cas de doute, consultez leur documentation officielle. Balise est un projet indépendant, non affilié à Intervals.icu ni aux marques citées.</p>
+        </li>
+
+        <li>
+            <h2 class="num t-title caps">Étape 3 · Récupérez votre clé API</h2>
+            <p class="muted mt-2">Revenez sur l'onglet <strong class="text-ink">« Paramètres »</strong>, descendez jusqu'à la section <strong class="text-ink">« Paramètres développeur »</strong> et cliquez sur <strong class="text-ink">« Clé API (view) »</strong>. Copiez la clé, et notez aussi votre <strong class="text-ink">ID athlète</strong> (de la forme <code>i123456</code>) : vous en aurez besoin.</p>
+            <p class="banner banner-warning mt-3">{{ ico.icon('warning', 20) }}<span><strong>Ne partagez jamais cette clé</strong> : elle donne accès à vos données.</span></p>
+        </li>
+
+        <li>
+            <h2 class="num t-title caps">Étape 4 · Connectez votre coach</h2>
+            <p class="muted mt-2">Dans Balise : <strong class="text-ink">Réglages → Connexions</strong>. Collez votre ID athlète et votre clé API Intervals.icu, enregistrez, puis cliquez sur « Tester la connexion ». Vos données arrivent : c'est connecté ! Un encart « Données reçues d'Intervals.icu » vous montre ce qui est arrivé, jour par jour.</p>
+            <div class="mt-4 flex flex-wrap gap-3">
+                {% if registrationOpen %}<a class="btn btn-primary" href="{{ path('app_register') }}">Créer mon compte</a>{% endif %}
+                <a class="btn" href="{{ path('app_login') }}">J'ai déjà un compte</a>
+            </div>
+        </li>
+    </ol>
+
+    <section class="card mt-12" aria-labelledby="ai-title">
+        <h2 id="ai-title" class="num t-title caps">Pour le coach IA : ajoutez la clé de votre fournisseur</h2>
+        <p class="muted mt-2">La vidéo connecte vos données. Pour discuter avec le coach et analyser vos repas, ajoutez aussi, dans Réglages → Connexions, la clé API du fournisseur d'IA de votre choix. Créez un compte, ajoutez un peu de crédit, puis générez une clé :</p>
+        <ul class="mt-3 divided">
+            {% for p in providers %}
+                <li class="flex flex-wrap items-center justify-between gap-2 py-3 first:pt-0"><span class="font-semibold">{{ p.label }}</span><a class="btn" href="{{ p.consoleUrl }}" rel="noopener noreferrer" target="_blank">Créer une clé</a></li>
+            {% endfor %}
+        </ul>
+        <p class="muted t-small mt-3">Conseil : fixez une <strong class="text-ink">limite de dépense mensuelle</strong> chez votre fournisseur (par exemple 5 €). Un usage personnel coûte en général quelques euros par mois.</p>
+    </section>
+
+    <section class="card mt-4" aria-labelledby="help-title">
+        <h2 id="help-title" class="num t-title caps">Un souci ?</h2>
+        <ul class="mt-3 divided">
+            <li class="py-2 first:pt-0"><strong class="text-ink">« Clé refusée »</strong> : régénérez la clé dans Intervals.icu (ou chez votre fournisseur d'IA) et recollez-la sans espace.</li>
+            <li class="py-2"><strong class="text-ink">Peu ou pas de données</strong> : vérifiez que « Télécharger les données de santé » est coché, et utilisez « Téléch. d'anciennes données » pour l'historique.</li>
+            <li class="py-2"><strong class="text-ink">« Nuit pas encore synchronisée »</strong> : ouvrez l'application de votre montre pour qu'elle envoie la nuit, puis revenez sur Balise. Balise affiche en attendant votre dernière nuit disponible.</li>
+            <li class="py-2"><strong class="text-ink">Séances sans détails</strong> : elles viennent de Strava. Connectez votre montre directement à Intervals.icu.</li>
+            <li class="py-2"><strong class="text-ink">« Modèle introuvable »</strong> : indiquez dans Réglages → Connexions le nom actuel du modèle donné par votre fournisseur d'IA.</li>
+        </ul>
+        <p class="subtle t-small mt-3"><a class="underline" href="{{ path('app_home') }}">Retour à l'accueil</a></p>
+    </section>
+</article>
+{% endblock %}

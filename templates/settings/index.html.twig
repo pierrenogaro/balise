@@ -1,0 +1,190 @@
+{% extends 'base.html.twig' %}
+{% import '_partials/_icons.html.twig' as ico %}
+{% import '_partials/_macros.html.twig' as m %}
+{% set active = 'settings' %}
+{% block title %}Réglages{% endblock %}
+{% block main_class %}wrap wrap-narrow pt-6 md:pt-8 pb-12{% endblock %}
+{% block content %}
+{% include '_partials/_pagehead.html.twig' with {title: 'Réglages', subtitle: 'Votre profil, vos connexions et vos données.'} only %}
+<nav class="mt-5 flex flex-wrap gap-2" aria-label="Sections des réglages">
+    <a class="chip no-underline" href="#profil">Profil</a><a class="chip no-underline" href="#connexions">Connexions</a><a class="chip no-underline" href="#preferences">Préférences</a><a class="chip no-underline" href="#donnees">Confidentialité</a><a class="chip no-underline" href="#compte">Compte</a>
+</nav>
+
+{# ───────── Profil ───────── #}
+<section id="profil" class="card mt-6 scroll-mt-20" aria-labelledby="profil-title">
+    <h2 id="profil-title" class="num t-title caps">Profil</h2>
+    <form method="post" action="{{ path('app_settings_save') }}" class="mt-4 grid gap-4 sm:grid-cols-2">
+        <input type="hidden" name="_token" value="{{ csrf_token('app') }}">
+        <div><label for="first_name" class="label">Prénom</label><input id="first_name" class="field" name="first_name" maxlength="60" value="{{ me.firstName }}" autocomplete="given-name"></div>
+        <div><label for="weight" class="label">Poids (kg)</label><input id="weight" class="field" name="weight" inputmode="decimal" value="{{ profile.weightKg is not null ? profile.weightKg|num(1) : '' }}" placeholder="72"></div>
+        <div><label for="sleep_target_hours" class="label">Objectif de sommeil (heures)</label><input id="sleep_target_hours" class="field" type="number" name="sleep_target_hours" min="4" max="12" step="0.25" inputmode="decimal" value="{{ profile.sleepTargetHours|num(2) }}" required></div>
+        <div>
+            <label for="goal" class="label">Objectif de poids</label>
+            <select id="goal" name="goal" class="field">{% for g in goals %}<option value="{{ g.value }}" {{ g == profile.goal ? 'selected' : '' }}>{{ g.label }}</option>{% endfor %}</select>
+        </div>
+        <div>
+            <label for="tone" class="label">Ton du coach</label>
+            <select id="tone" name="tone" class="field">{% for t in tones %}<option value="{{ t.value }}" {{ t == profile.coachTone ? 'selected' : '' }}>{{ t.label }}</option>{% endfor %}</select>
+        </div>
+        <div class="sm:col-span-2"><label for="target_event" class="label">Objectif précis (course, défi…)</label><input id="target_event" class="field" name="target_event" maxlength="255" value="{{ profile.targetEvent }}" placeholder="Ex. Trail de 45 km en septembre"></div>
+        <div class="sm:col-span-2"><button class="btn btn-primary" type="submit">Enregistrer le profil</button></div>
+    </form>
+</section>
+
+{# ───────── Connexions (clés API) ───────── #}
+<section id="connexions" class="card mt-4 scroll-mt-20" aria-labelledby="conn-title">
+    <h2 id="conn-title" class="num t-title caps">Connexions</h2>
+    <p class="t-small muted mt-1">Vos clés sont chiffrées avant d'être enregistrées et ne sont jamais réaffichées. Laissez un champ vide pour conserver la clé actuelle. Besoin d'aide ? Voir le <a class="underline" href="{{ path('app_tuto') }}">tutoriel</a>.</p>
+
+    <form method="post" action="{{ path('app_settings_connections') }}" class="mt-5 space-y-6">
+        <input type="hidden" name="_token" value="{{ csrf_token('app') }}">
+        <fieldset class="space-y-4">
+            <legend class="flex flex-wrap items-center gap-x-3 gap-y-1 font-semibold">Intervals.icu
+                <span class="badge {{ profile.hasIntervalsKey ? 'badge-success' : '' }}">{{ ico.icon(profile.hasIntervalsKey ? 'success' : 'close', 16) }}{{ profile.hasIntervalsKey ? 'Connecté' : 'Non connecté' }}</span>
+            </legend>
+            <div><label for="athlete" class="label">ID athlète</label><input id="athlete" class="field" name="intervals_athlete_id" value="{{ profile.intervalsAthleteId }}" placeholder="i123456" autocomplete="off" spellcheck="false"></div>
+            <div><label for="ikey" class="label">Clé API {{ profile.hasIntervalsKey ? '(enregistrée : saisissez-en une nouvelle pour la remplacer)' : '' }}</label><input id="ikey" class="field" type="password" name="intervals_api_key" autocomplete="off" placeholder="{{ profile.hasIntervalsKey ? '••••••••••••' : 'Collez votre clé API Intervals.icu' }}"></div>
+        </fieldset>
+        <fieldset class="space-y-4">
+            <legend class="flex flex-wrap items-center gap-x-3 gap-y-1 font-semibold">Intelligence artificielle (coach et analyse de repas)
+                <span class="badge {{ profile.hasAiKey ? 'badge-success' : '' }}">{{ ico.icon(profile.hasAiKey ? 'success' : 'close', 16) }}{{ profile.hasAiKey ? 'Connecté' : 'Non connecté' }}</span>
+            </legend>
+            <div class="grid gap-4 sm:grid-cols-2">
+                <div>
+                    <label for="ai_provider" class="label">Fournisseur</label>
+                    <select id="ai_provider" name="ai_provider" class="field">{% for p in providers %}<option value="{{ p.value }}" {{ p == profile.aiProvider ? 'selected' : '' }}>{{ p.label }}</option>{% endfor %}</select>
+                </div>
+                <div>
+                    <label for="ai_model" class="label">Modèle (facultatif)</label>
+                    <input id="ai_model" class="field" name="ai_model" value="{{ profile.aiModel }}" maxlength="80" autocomplete="off" spellcheck="false" placeholder="Modèle par défaut du fournisseur">
+                </div>
+            </div>
+            <div><label for="ckey" class="label">Clé API {{ profile.hasAiKey ? '(enregistrée : saisissez-en une nouvelle pour la remplacer)' : '' }}</label><input id="ckey" class="field" type="password" name="ai_api_key" autocomplete="off" placeholder="{{ profile.hasAiKey ? '••••••••••••' : profile.aiProvider.keyHint }}"></div>
+            <p class="hint">Vous choisissez votre fournisseur. La clé s'obtient dans sa console :
+                {% for p in providers %}<a class="underline" href="{{ p.consoleUrl }}" rel="noopener noreferrer" target="_blank">{{ p.label }}</a>{{ loop.last ? '.' : ', ' }}{% endfor %}
+                Les frais sont facturés par ce fournisseur sur votre compte. Laissez le modèle vide pour utiliser celui proposé par défaut ; si un modèle est introuvable, indiquez le nom actuel donné par votre fournisseur. L'analyse de repas par photo n'est pas disponible avec Mistral.</p>
+        </fieldset>
+        <button class="btn btn-primary" type="submit">Enregistrer les connexions</button>
+    </form>
+
+    <div class="mt-6 flex flex-wrap items-center gap-3 border-t border-line pt-5" data-controller="test" data-test-url-value="{{ path('app_settings_test') }}">
+        <button type="button" class="btn" data-test-target="button" data-action="test#run" {{ profile.hasIntervalsKey ? '' : 'disabled' }}>{{ ico.icon('sync', 20) }} Tester la connexion</button>
+        <p class="t-small font-semibold" data-test-target="result" role="status"></p>
+    </div>
+    <p class="t-small muted mt-3">
+        {% if sync and sync.lastSyncedAt %}Dernière synchronisation réussie : {{ sync.lastSyncedAt|date('d/m/Y à H:i') }}.{% elseif profile.hasIntervalsKey %}Pas encore synchronisé : cela se fera à la prochaine ouverture de l'app.{% endif %}
+        {% if sync and sync.status == 'error' %}<span class="font-semibold text-danger"> Dernière erreur : {{ sync.lastError }}</span>{% endif %}
+    </p>
+
+    {% if profile.hasIntervalsKey %}
+    <div class="mt-5 border-t border-line pt-5" aria-labelledby="coverage-title">
+        <h3 id="coverage-title" class="font-semibold">Données reçues d'Intervals.icu</h3>
+        <p class="t-small muted mt-1">Jours renseignés sur les {{ coverage.days }} derniers jours. Selon votre montre, certaines données n'existent pas : Balise affiche alors « n/a » et ne les invente jamais. Le poids affiché ici correspond uniquement aux mesures envoyées par Intervals.icu ; le poids de votre profil est géré séparément.</p>
+        <ul class="mt-3 grid gap-x-6 gap-y-3 sm:grid-cols-2">
+            {% for h in coverage.health %}
+                <li>
+                    <div class="flex justify-between gap-3 t-small"><span class="font-semibold">{{ h.label }}</span><span class="{{ h.count == 0 ? 'text-danger' : 'muted' }}">{{ h.count }} / {{ coverage.days }} jours{{ h.count == 0 ? ' · aucune donnée' : '' }}</span></div>
+                    <div class="meter mt-1" aria-hidden="true"><i style="width: {{ (h.count / coverage.days * 100)|round }}%"></i></div>
+                </li>
+            {% endfor %}
+        </ul>
+        <p class="t-small mt-4"><span class="font-semibold">Séances :</span> {{ coverage.activities.total }} sur la période
+            {% if coverage.activities.total > 0 %}(distance {{ coverage.activities.withDistance }}, fréquence cardiaque {{ coverage.activities.withHr }}, charge {{ coverage.activities.withLoad }}{% if coverage.activities.stravaLimited %}, importées via Strava sans détails : {{ coverage.activities.stravaLimited }}{% endif %}).{% else %}.{% endif %}
+        </p>
+        {% if coverage.activities.total == 0 or coverage.health[0].count == 0 %}
+            <p class="banner banner-info mt-3">{{ ico.icon('info', 20) }}<span>Peu ou pas de données reçues : vérifiez dans Intervals.icu que votre montre est bien connectée et qu'elle a synchronisé (voir le <a class="underline" href="{{ path('app_tuto') }}">tutoriel</a>). Intervals.icu n'importe en général que les données postérieures à la connexion : pour récupérer l'historique, utilisez « Téléch. d'anciennes données » dans Intervals.icu (Paramètres → Connexions, dans la case de votre marque).</span></p>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    {% if profile.hasIntervalsKey or profile.hasAiKey %}
+    <div class="mt-5 flex flex-wrap gap-3 border-t border-line pt-5">
+        {% if profile.hasIntervalsKey %}<form method="post" action="{{ path('app_settings_connection_delete', {service: 'intervals'}) }}"><input type="hidden" name="_token" value="{{ csrf_token('app') }}"><button class="btn" type="submit">{{ ico.icon('trash', 20) }} Supprimer la clé Intervals.icu</button></form>{% endif %}
+        {% if profile.hasAiKey %}<form method="post" action="{{ path('app_settings_connection_delete', {service: 'ai'}) }}"><input type="hidden" name="_token" value="{{ csrf_token('app') }}"><button class="btn" type="submit">{{ ico.icon('trash', 20) }} Supprimer la clé d'IA</button></form>{% endif %}
+    </div>
+    {% endif %}
+</section>
+
+{# ───────── Préférences ───────── #}
+<section id="preferences" class="card mt-4 scroll-mt-20" aria-labelledby="pref-title" data-controller="theme">
+    <h2 id="pref-title" class="num t-title caps">Préférences</h2>
+    <p class="label mt-4" id="theme-label">Thème</p>
+    <div class="flex flex-wrap gap-2" role="group" aria-labelledby="theme-label">
+        <button type="button" class="btn" data-theme-target="option" data-action="theme#choose" data-theme-value-param="light" aria-pressed="false">Clair</button>
+        <button type="button" class="btn" data-theme-target="option" data-action="theme#choose" data-theme-value-param="dark" aria-pressed="false">Sombre</button>
+        <button type="button" class="btn" data-theme-target="option" data-action="theme#choose" data-theme-value-param="system" aria-pressed="false">Système</button>
+    </div>
+    <p class="hint">Mémorisé dans ce navigateur uniquement. Les unités sont métriques (km, m, kg).</p>
+
+    <form method="post" action="{{ path('app_settings_preferences') }}" class="mt-6 border-t border-line pt-5">
+        <input type="hidden" name="_token" value="{{ csrf_token('app') }}">
+        <label class="check">
+            <input type="checkbox" name="daily_report" value="1" {{ profile.dailyReportEnabled ? 'checked' : '' }}>
+            <span><strong>Bilan quotidien automatique</strong><br>
+                <span class="t-small muted">Chaque matin vers 7 h 30, Balise rédige votre bilan du jour (hier, votre nuit, la séance conseillée). Avec une clé d'IA, un résumé de vos données récentes est envoyé chaque jour à votre fournisseur d'IA (frais minimes sur votre compte) ; sans clé, un bilan simple est écrit sans IA. Désactivé par défaut. Vous pouvez aussi le générer à la demande depuis l'écran Aujourd'hui.</span></span>
+        </label>
+        <button class="btn btn-primary mt-3" type="submit">Enregistrer</button>
+    </form>
+</section>
+
+{# ───────── Confidentialité (RGPD) ───────── #}
+<section id="donnees" class="card mt-4 scroll-mt-20" aria-labelledby="donnees-title">
+    <h2 id="donnees-title" class="num t-title caps">Confidentialité</h2>
+    <p class="t-small muted mt-1">Vos données vous appartiennent. Consultez la <a class="underline" href="{{ path('app_privacy') }}">politique de confidentialité</a>.
+        {% if me.healthConsentAt %}Consentement santé enregistré le {{ me.healthConsentAt|date('d/m/Y') }}.{% endif %}</p>
+
+    <div class="mt-5 divided">
+        <div class="pb-5">
+            <h3 class="font-semibold">Exporter mes données</h3>
+            <p class="t-small muted">Un fichier JSON avec votre profil, votre santé, vos séances, vos repas et vos séries (sans vos clés API).</p>
+            <a class="btn mt-3" href="{{ path('app_settings_export') }}" download>{{ ico.icon('download', 20) }} Télécharger mon export</a>
+        </div>
+
+        <div class="py-5">
+            <h3 class="font-semibold">Effacer mes données de santé</h3>
+            <p class="t-small muted">Supprime les données issues de votre montre, vos repas, vos séries, votre poids et votre objectif, et déconnecte Intervals.icu (sinon elles reviendraient à la prochaine synchronisation). Votre compte et vos autres réglages sont conservés.</p>
+            <details class="mt-3">
+                <summary class="btn inline-flex cursor-pointer">Effacer mes données…</summary>
+                <form method="post" action="{{ path('app_settings_erase_data') }}" class="mt-3 space-y-3">
+                    <input type="hidden" name="_token" value="{{ csrf_token('app') }}">
+                    <p class="t-small font-semibold">Cette action est définitive.</p>
+                    <button class="btn btn-danger-solid" type="submit">Oui, effacer mes données</button>
+                </form>
+            </details>
+        </div>
+
+        <div class="pt-5">
+            <h3 class="font-semibold text-danger">Supprimer mon compte</h3>
+            <p class="t-small muted">Supprime définitivement votre compte et <strong>toutes</strong> vos données, clés API comprises. Pensez à exporter vos données avant.</p>
+            <details class="mt-3">
+                <summary class="btn btn-danger inline-flex cursor-pointer">Supprimer mon compte…</summary>
+                <form method="post" action="{{ path('app_settings_delete_account') }}" class="mt-3 space-y-4">
+                    <input type="hidden" name="_token" value="{{ csrf_token('app') }}">
+                    <div><label for="del_pw" class="label">Votre mot de passe</label><input id="del_pw" class="field" type="password" name="password" autocomplete="current-password" required></div>
+                    <div><label for="del_confirm" class="label">Tapez SUPPRIMER pour confirmer</label><input id="del_confirm" class="field" name="confirm" autocomplete="off" required pattern="SUPPRIMER"></div>
+                    <button class="btn btn-danger-solid" type="submit">Supprimer définitivement mon compte</button>
+                </form>
+            </details>
+        </div>
+    </div>
+</section>
+
+{# ───────── Compte ───────── #}
+<section id="compte" class="card mt-4 scroll-mt-20" aria-labelledby="compte-title">
+    <h2 id="compte-title" class="num t-title caps">Compte</h2>
+    <form method="post" action="{{ path('app_settings_account') }}" class="mt-4 grid gap-4 sm:grid-cols-2">
+        <input type="hidden" name="_token" value="{{ csrf_token('app') }}">
+        <div class="sm:col-span-2"><label for="email" class="label">Adresse e-mail</label><input id="email" class="field" type="email" name="email" value="{{ me.email }}" autocomplete="email"></div>
+        <div><label for="new_password" class="label">Nouveau mot de passe (facultatif)</label><input id="new_password" class="field" type="password" name="new_password" autocomplete="new-password" minlength="12"></div>
+        <div><label for="new_password_confirm" class="label">Confirmation</label><input id="new_password_confirm" class="field" type="password" name="new_password_confirm" autocomplete="new-password"></div>
+        <div class="sm:col-span-2"><label for="current_password" class="label">Mot de passe actuel (obligatoire pour modifier)</label><input id="current_password" class="field" type="password" name="current_password" autocomplete="current-password" required></div>
+        <div class="flex flex-wrap items-center gap-3 sm:col-span-2">
+            <button class="btn btn-primary" type="submit">Mettre à jour le compte</button>
+            <span class="t-small muted">Inscrit·e depuis le {{ me.createdAt|date('d/m/Y') }}</span>
+        </div>
+    </form>
+    <div class="mt-5 border-t border-line pt-5">
+        <a class="btn" href="{{ logout_path() }}">{{ ico.icon('logout', 20) }} Se déconnecter</a>
+    </div>
+</section>
+{% endblock %}

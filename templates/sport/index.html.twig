@@ -1,0 +1,75 @@
+{% extends 'base.html.twig' %}
+{% import '_partials/_macros.html.twig' as m %}
+{% import '_partials/_icons.html.twig' as ico %}
+{% set active = 'sport' %}
+{% block title %}Activité sportive{% endblock %}
+{% block content %}
+{% include '_partials/_pagehead.html.twig' with {title: 'Activité sportive', subtitle: 'Votre semaine en mouvement.', photo: '/images/sport-ridge.webp', alt: 'Une cordée progresse sur une arête enneigée'} only %}
+{% include 'sport/_tabs.html.twig' %}
+
+{% if not hasData %}
+    <section class="card mt-6 py-10 text-center">
+        <h2 class="num t-title caps">Pas encore de séance enregistrée.</h2>
+        <p class="muted mt-2">Connectez votre compte Intervals.icu pour retrouver vos activités ici.</p>
+        <a class="btn btn-primary mt-5" href="{{ path('app_settings') }}#connexions">Connecter Intervals.icu</a>
+    </section>
+{% else %}
+{% if hasStravaLimited %}
+    <div class="mt-6">{{ m.banner('warning', 'warning', '<strong>Certaines séances n\'ont que leur date.</strong> Elles ont été importées via Strava, qui ne transmet pas les détails. Connectez votre montre directement à Intervals.icu (voir le <a class="underline" href="' ~ path('app_tuto') ~ '">tutoriel</a>) pour retrouver distance, dénivelé et fréquence cardiaque.') }}</div>
+{% endif %}
+
+<div class="mt-6 grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:items-start">
+    <section class="card" aria-labelledby="vol-title">
+        <h2 id="vol-title" class="num t-title caps">Volume hebdomadaire</h2>
+        <p class="muted t-small">Heures par semaine (lundi → dimanche), sur 8 semaines.</p>
+        <div class="mt-3">{% include '_partials/_chart_responsive.html.twig' with {type: 'stacked', charts: charts, summary: 'Volume d\'entraînement hebdomadaire en heures sur 8 semaines, par type de sport'} only %}</div>
+        <ul class="mt-3 flex flex-wrap gap-x-4 gap-y-1 t-small muted" aria-label="Légende">
+            {% for key, label in categories %}<li class="flex items-center gap-2"><span class="inline-block h-3 w-3 cat-{{ key }}" style="border-radius:2px"></span>{{ label }}</li>{% endfor %}
+        </ul>
+    </section>
+
+    <section aria-label="Totaux des 7 derniers jours">
+        <h2 class="num t-title caps mb-3">7 derniers jours</h2>
+        <div class="stats">
+            {{ m.stat('Durée', current.time is not null ? current.time|duration : 'n/a', '', trend(current.time, previous.time), 'duration') }}
+            {{ m.stat('Distance', current.distance is not null ? (current.distance / 1000)|num(1) : 'n/a', 'km', current.distance is not null ? trend(current.distance, previous.distance) : null, 'distance') }}
+            {{ m.stat('Dénivelé +', current.elevation|num, 'm', trend(current.elevation, previous.elevation), 'elevation') }}
+            {{ m.stat('Séances', current.count, '', trend(current.count, previous.count), 'sport') }}
+        </div>
+        <p class="subtle t-small mt-2">Tendances : comparaison avec les 7 jours précédents.</p>
+    </section>
+</div>
+
+<section class="mt-8" aria-labelledby="recent-title">
+    <h2 id="recent-title" class="num t-title caps">Séances récentes</h2>
+    <div class="faq mt-3 divide-y divide-line border-y border-line bg-surface">
+        {% for a in recent %}
+            <details class="px-4">
+                <summary class="!min-h-[64px]">
+                    <span class="flex min-w-0 items-center gap-3">
+                        <span class="inline-block h-9 w-1 shrink-0 cat-{{ a.category }}" aria-hidden="true" style="border-radius:2px"></span>
+                        <span class="min-w-0"><span class="block line-clamp-2">{{ a.name ?? a.type }}</span><span class="muted t-small block font-normal">{{ a.startedAt|date('d/m') }} · {{ a.type }}</span></span>
+                    </span>
+                    <span class="flex shrink-0 items-center gap-3 t-small">
+                        {% if a.stravaLimited %}<span class="muted font-normal">Date seule</span>{% else %}<span class="num t-title">{{ a.movingTime|duration }}</span>{% endif %}
+                        {{ ico.icon('chevron-down', 20) }}
+                    </span>
+                </summary>
+                <dl class="grid grid-cols-2 gap-x-4 gap-y-3 pb-4 t-small sm:grid-cols-3">
+                    {% if a.stravaLimited %}
+                        <div class="col-span-full muted">Séance importée via Strava : Intervals.icu n'en transmet que la date.</div>
+                    {% else %}
+                        <div><dt class="muted">Distance</dt><dd class="font-semibold">{{ a.distance is not null and a.distance > 0 ? (a.distance / 1000)|num(1) ~ ' km' : 'n/a' }}</dd></div>
+                        <div><dt class="muted">Dénivelé +</dt><dd class="font-semibold">{{ a.elevationGain is not null ? a.elevationGain|num ~ ' m' : 'n/a' }}</dd></div>
+                        <div><dt class="muted">FC moyenne</dt><dd class="font-semibold">{{ a.avgHr is not null ? a.avgHr|num ~ ' bpm' : 'n/a' }}</dd></div>
+                        <div><dt class="muted">Charge</dt><dd class="font-semibold">{{ a.trainingLoad is not null ? a.trainingLoad|num : 'n/a' }}</dd></div>
+                        <div><dt class="muted">Calories</dt><dd class="font-semibold">{{ a.calories is not null ? a.calories|num ~ ' kcal' : 'n/a' }}</dd></div>
+                        <div><dt class="muted">Source</dt><dd class="font-semibold">{{ a.source ?? 'n/a' }}</dd></div>
+                    {% endif %}
+                </dl>
+            </details>
+        {% endfor %}
+    </div>
+</section>
+{% endif %}
+{% endblock %}

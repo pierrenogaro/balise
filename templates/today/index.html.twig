@@ -1,0 +1,167 @@
+{% extends 'base.html.twig' %}
+{% import '_partials/_macros.html.twig' as m %}
+{% import '_partials/_icons.html.twig' as ico %}
+{% set active = 'today' %}
+{% block title %}Aujourd'hui{% endblock %}
+
+{% block content %}
+{% set verdict = snap.score.verdict %}
+{% set sentence = {green: 'Votre forme semble favorable aujourd\'hui.', moderate: 'Une journée pour avancer à votre rythme.', recovery: 'Votre récupération mérite aussi votre attention.'}[verdict] ?? 'Nous attendons vos prochaines données.' %}
+
+<header class="reveal">
+    <h1 class="num t-page caps">Aujourd'hui</h1>
+    <p class="muted mt-1"><span class="inline-block first-letter:uppercase">{{ dateLabel }}</span>{% if app.user.firstName %} · Bonjour {{ app.user.firstName }}{% endif %}</p>
+</header>
+
+<p class="mt-3"><a class="btn" href="{{ path('app_journal') }}">{{ ico.icon('calendar', 20) }} Détail jour par jour</a></p>
+
+<div class="mt-4 space-y-3">
+    {% if demo %}{{ m.banner('info', 'info', 'Ce sont des <strong>données de démonstration</strong>. Connectez votre montre via Intervals.icu dans les <a class="underline" href="' ~ path('app_settings') ~ '#connexions">réglages</a> pour voir vos vraies données.') }}{% endif %}
+    {% if sync and sync.status == 'error' %}{{ m.banner('danger', 'error', '<strong>La synchronisation n\'a pas abouti.</strong> ' ~ sync.lastError|e ~ ' Vos dernières données restent affichées.') }}{% endif %}
+</div>
+
+{% if not snap.hasAnyData %}
+    {# ───── Aucune donnée ───── #}
+    {% if not configured %}
+        <section class="card mt-6 py-10 text-center">
+            <span class="inline-block text-ice">{{ ico.icon('sport', 32) }}</span>
+            <h2 class="num t-title caps mt-3">Commençons par connecter vos données.</h2>
+            <p class="muted mx-auto mt-2 max-w-md">Balise lit vos données via Intervals.icu (gratuit). Ajoutez votre clé API pour retrouver ici votre sommeil, votre récupération et vos séances.</p>
+            <a class="btn btn-primary mt-5" href="{{ path('app_settings') }}#connexions">Connecter Intervals.icu</a>
+            <p class="subtle t-small mt-4">Pour explorer avec des données fictives : <code>php bin/console app:seed-demo</code></p>
+        </section>
+    {% else %}
+        <section class="mt-6" aria-busy="true" aria-label="Première synchronisation">
+            <p class="muted mb-3">Première synchronisation en cours… quelques secondes.</p>
+            <div class="skeleton h-40"></div>
+            <div class="mt-4 grid grid-cols-2 gap-3"><div class="skeleton h-24"></div><div class="skeleton h-24"></div></div>
+        </section>
+    {% endif %}
+{% else %}
+
+{# ───── Score + photo ───── #}
+<div class="mt-6 grid gap-4 md:grid-cols-12">
+    <section class="card reveal md:col-span-7" aria-labelledby="score-title">
+        <p id="score-title" class="t-small muted font-semibold">Forme du jour</p>
+        <p class="mt-1 flex items-baseline gap-2"><span class="num t-display">{{ snap.score.score ?? '-' }}</span><span class="muted">/ 100</span></p>
+        {% if snap.score.score is not null %}
+            <div class="meter mt-3" role="progressbar" aria-valuenow="{{ snap.score.score }}" aria-valuemin="0" aria-valuemax="100" aria-label="Score de forme"><i style="width: {{ snap.score.score }}%"></i></div>
+        {% endif %}
+        <p class="mt-4 flex flex-wrap items-center gap-2">
+            <span class="badge {{ verdict == 'green' ? 'badge-success' : (verdict == 'recovery' ? 'badge-warning' : '') }}">{{ ico.icon(verdict == 'green' ? 'success' : (verdict == 'recovery' ? 'sleep' : 'info'), 16) }}{{ snap.score.verdictLabel }}</span>
+            <span class="font-semibold">{{ sentence }}</span>
+        </p>
+        {% if snap.referenceDay and not snap.nightSynced %}
+            <p class="muted t-small mt-3" role="status">Score calculé d'après vos dernières données disponibles (nuit du {{ snap.referenceDay|date('d/m') }}). La nuit d'aujourd'hui sera prise en compte dès que votre montre l'aura synchronisée.</p>
+        {% elseif not snap.referenceDay %}
+            <p class="muted t-small mt-3" role="status">Aucune donnée de récupération récente : ouvrez l'application de votre montre pour la synchroniser avec Intervals.icu, puis revenez ici.</p>
+        {% endif %}
+        <details class="mt-4 border-t border-line pt-3">
+            <summary class="t-small flex min-h-[44px] cursor-pointer items-center justify-between gap-2 font-semibold">Comment est calculé ce score ?{{ ico.icon('chevron-down', 16) }}</summary>
+            <div class="t-small muted mt-1 space-y-2">
+                {% if snap.score.components is not empty %}
+                    {% set labels = {sleep: 'Sommeil', hrv: 'VFC', restingHr: 'FC de repos', load: 'Charge d\'entraînement'} %}
+                    <ul class="divided">
+                        {% for key, c in snap.score.components %}
+                            <li class="flex justify-between gap-3 py-1.5"><span>{{ labels[key] }} <span class="subtle">(poids {{ (c.weight * 100)|round }} %)</span></span><span class="num text-ink">{{ c.value|round }}/100</span></li>
+                        {% endfor %}
+                    </ul>
+                {% endif %}
+                <p>Moyenne pondérée de quatre éléments. Les données manquantes sont ignorées, jamais comptées comme zéro, et sans donnée de récupération (sommeil, VFC ou FC de repos) il n'y a pas de score.</p>
+                <p>C'est un repère sportif, pas une mesure médicale : il ne remplace pas l'avis d'un professionnel de santé.</p>
+            </div>
+        </details>
+    </section>
+
+    <figure class="photo hidden min-h-[240px] items-end md:col-span-5 md:flex" style="margin:0">
+        <img src="/images/today-dawn.webp" width="1400" height="933" alt="Silhouette d'un randonneur sur une crête rocheuse, à l'aube" fetchpriority="high" class="object-[30%_center]">
+        <figcaption class="photo-text w-full"><p>La régularité construit la progression.</p></figcaption>
+    </figure>
+</div>
+
+{# ───── Chiffres clés ───── #}
+{% set w = snap.todayWellness %}
+<section class="mt-4" aria-label="Chiffres clés">
+    <div class="stats cols-4">
+        {{ m.stat('Sommeil', w and w.sleepHours is not null ? w.sleepHours|num(1) : 'n/a', 'h', trend(w ? w.sleepHours : null, snap.sleepAvg28Hours, true), 'sleep') }}
+        {{ m.stat('VFC', w and w.hrv is not null ? w.hrv|num : 'n/a', 'ms', trend(w ? w.hrv : null, snap.hrvAvg28, true), 'hrv') }}
+        {{ m.stat('FC repos', w and w.restingHr is not null ? w.restingHr|num : 'n/a', 'bpm', trend(w ? w.restingHr : null, snap.restingHrAvg28, false), 'hr') }}
+        {{ m.stat('Charge 7 j', snap.load28 > 0 ? snap.load7|num : 'n/a', '', snap.load28 > 0 ? trend(snap.load7, snap.load28 / 4, null) : null, 'load') }}
+    </div>
+    <p class="subtle t-small mt-2">{% if snap.referenceDay and not snap.nightSynced %}Valeurs de la nuit du {{ snap.referenceDay|date('d/m') }}. {% endif %}Les tendances comparent ces valeurs à votre moyenne sur 28 jours.</p>
+</section>
+
+{# ───── Bilan du jour ───── #}
+<section class="card mt-4" aria-labelledby="report-title" data-controller="report" data-report-url-value="{{ path('app_report_generate') }}" data-report-auto-value="{{ profile.dailyReportEnabled and not report ? 'true' : 'false' }}">
+    <div class="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 id="report-title" class="num t-title caps">Bilan du jour</h2>
+        <span class="badge" data-report-target="label" {{ report ? '' : 'hidden' }}>{{ report ? (report.ai ? 'Rédigé par votre IA' : 'Bilan automatique (sans IA)') : '' }}</span>
+    </div>
+    <div data-report-target="output" class="msg-coach mt-3 max-w-2xl" aria-live="polite" {{ report ? '' : 'hidden' }}>{{ report ? report.content|rich : '' }}</div>
+    <p class="muted t-small mt-3" data-report-target="empty" {{ report ? 'hidden' : '' }}>Un résumé de votre hier, de votre nuit et de la séance du jour.
+        {{ profile.dailyReportEnabled ? 'Il est en cours de préparation…' : 'Générez-le quand vous voulez, ou activez le bilan automatique du matin dans Réglages → Préférences.' }}</p>
+    <div class="mt-3 flex flex-wrap items-center gap-3">
+        <button type="button" class="btn" data-report-target="button" data-action="report#generate">{{ report ? 'Actualiser le bilan' : 'Générer mon bilan' }}</button>
+        <span class="subtle t-small" data-report-target="date">{{ report ? 'Généré le ' ~ report.createdAt|date('d/m à H:i') : '' }}</span>
+    </div>
+    <p class="t-small mt-3 font-semibold text-danger" role="alert" data-report-target="error" hidden></p>
+</section>
+
+{# ───── Séance conseillée ───── #}
+<section class="card mt-4" aria-labelledby="reco-title" data-controller="daily" data-daily-url-value="{{ path('app_coach_daily') }}">
+    <p class="t-small muted font-semibold">Voici une séance adaptée à vos dernières données</p>
+    <h2 id="reco-title" class="num t-title caps mt-1">{{ snap.recommendation.title }}</h2>
+    <p class="mt-2 flex flex-wrap gap-2">
+        {% if snap.recommendation.duration %}<span class="badge">{{ ico.icon('duration', 16) }}{{ snap.recommendation.duration }}</span>{% endif %}
+        {% if snap.recommendation.intensity %}<span class="badge">{{ ico.icon('load', 16) }}{{ snap.recommendation.intensity }}</span>{% endif %}
+    </p>
+    <p class="muted mt-3 max-w-2xl">{{ snap.recommendation.description }}</p>
+
+    <details class="mt-3">
+        <summary class="btn btn-tertiary !px-0">Comprendre ce conseil {{ ico.icon('chevron-down', 16) }}</summary>
+        <ul class="t-small muted mt-2 list-disc space-y-1 pl-5">
+            <li>Votre verdict du jour : <strong class="text-ink">{{ snap.score.verdictLabel }}</strong>.</li>
+            <li>{% if snap.daysSinceLong is null %}Aucune sortie longue (2 h ou plus) dans vos 60 derniers jours.{% else %}Dernière sortie longue : il y a {{ snap.daysSinceLong }} jour{{ snap.daysSinceLong > 1 ? 's' : '' }}.{% endif %}</li>
+            <li>{% if snap.daysSinceStrength is null %}Aucune séance de musculation dans vos 60 derniers jours.{% else %}Dernière séance de musculation : il y a {{ snap.daysSinceStrength }} jour{{ snap.daysSinceStrength > 1 ? 's' : '' }}.{% endif %}</li>
+            <li>Ce conseil vient de règles simples (verdict, délai depuis la dernière sortie longue et la dernière muscu), pas d'un diagnostic.</li>
+        </ul>
+    </details>
+
+    <div class="mt-4 flex flex-wrap gap-3">
+        <a class="btn btn-primary" href="{{ path('app_coach') }}">{{ ico.icon('coach', 20) }} Parler au coach</a>
+        <button type="button" class="btn" data-daily-target="button" data-action="daily#load">Conseil du jour</button>
+    </div>
+    <div data-daily-target="output" hidden aria-live="polite" class="msg-coach mt-4 max-w-2xl"></div>
+</section>
+
+{# ───── Dernière séance et synchronisation ───── #}
+<section class="mt-4 grid gap-4 md:grid-cols-2" aria-label="Activité récente">
+    <div class="card">
+        <p class="t-small muted font-semibold">Dernière séance</p>
+        {% if lastActivity %}
+            <p class="num t-title caps mt-1">{{ lastActivity.name ?? lastActivity.type }}</p>
+            {% if lastActivity.stravaLimited %}
+                <p class="muted t-small mt-1">{{ lastActivity.startedAt|date('d/m') }} · détails indisponibles (importée via Strava).</p>
+            {% else %}
+                <p class="muted mt-1">{{ lastActivity.startedAt|date('d/m') }} · {{ lastActivity.movingTime|duration }}{% if lastActivity.distance is not null and lastActivity.distance > 0 %} · {{ (lastActivity.distance / 1000)|num(1) }} km{% endif %}{% if lastActivity.elevationGain is not null and lastActivity.elevationGain > 0 %} · +{{ lastActivity.elevationGain|num }} m{% endif %}</p>
+            {% endif %}
+            <a class="btn btn-tertiary mt-2 !px-0" href="{{ path('app_sport') }}">Voir mon activité {{ ico.icon('chevron-right', 16) }}</a>
+        {% else %}
+            <p class="muted mt-1">Pas encore de séance enregistrée.</p>
+        {% endif %}
+    </div>
+    <div class="card">
+        <p class="t-small muted font-semibold">Synchronisation</p>
+        {% if sync and sync.lastSyncedAt %}
+            <p class="mt-1 flex items-center gap-2 font-semibold">{{ ico.icon('success', 20) }} Vos données sont à jour.</p>
+            <p class="muted t-small mt-1">Dernière synchronisation le {{ sync.lastSyncedAt|date('d/m à H:i') }}.</p>
+        {% elseif configured %}
+            <p class="muted mt-1">En attente de la première synchronisation.</p>
+        {% else %}
+            <p class="muted mt-1">Intervals.icu n'est pas encore connecté.</p>
+            <a class="btn btn-tertiary mt-1 !px-0" href="{{ path('app_settings') }}#connexions">Connecter Intervals.icu {{ ico.icon('chevron-right', 16) }}</a>
+        {% endif %}
+    </div>
+</section>
+{% endif %}
+{% endblock %}

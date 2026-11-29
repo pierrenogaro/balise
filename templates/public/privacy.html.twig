@@ -1,0 +1,64 @@
+{% extends 'public/_layout.html.twig' %}
+{% block title %}Politique de confidentialité{% endblock %}
+{% block content %}
+<article class="space-y-4 pb-8 [&_h2]:num [&_h2]:t-title [&_h2]:caps [&_h2]:mt-10 [&_p]:text-muted [&_ul]:text-muted [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:space-y-1 [&_a]:underline">
+    <h1 class="num t-page caps">Politique de confidentialité</h1>
+    {% include 'public/_legal_notice.html.twig' %}
+
+    <p>Balise traite des <strong class="text-ink">données de santé</strong> (sommeil, fréquence cardiaque, séances…). Cette page explique, simplement, ce qui est collecté, pourquoi, et comment exercer vos droits.</p>
+
+    <h2>1. Qui est responsable de vos données ?</h2>
+    <p>{{ legal.name }}, {{ legal.address }}, contact : <a href="mailto:{{ legal.email }}">{{ legal.email }}</a>.</p>
+
+    <h2>2. Quelles données sont traitées ?</h2>
+    <ul>
+        <li><strong class="text-ink">Compte</strong> : prénom, adresse e-mail, mot de passe (stocké haché, jamais en clair), dates de création et de consentement.</li>
+        <li><strong class="text-ink">Profil</strong> : poids, objectif, objectif sportif, ton du coach, fournisseur et modèle d'IA choisis.</li>
+        <li><strong class="text-ink">Données de santé et de sport</strong> récupérées depuis votre compte Intervals.icu : sommeil, variabilité cardiaque (VFC), fréquence cardiaque de repos, SpO2, pas, poids, séances (durée, distance, dénivelé, fréquence cardiaque, charge, calories).</li>
+        <li><strong class="text-ink">Bilans quotidiens</strong> : le court texte du « bilan du jour » (généré par l'IA ou par des règles simples), conservé tant que votre compte existe. Le bilan automatique du matin est <strong class="text-ink">désactivé par défaut</strong> : tant que vous ne l'activez pas, rien n'est envoyé chaque jour à un fournisseur d'IA.</li>
+        <li><strong class="text-ink">Saisies</strong> : repas (description, estimation), séries de musculation. Les photos de repas sont envoyées pour analyse puis <strong class="text-ink">non conservées</strong>.</li>
+        <li><strong class="text-ink">Clés API</strong> que vous enregistrez (Intervals.icu, fournisseur d'IA), stockées chiffrées.</li>
+        <li><strong class="text-ink">Conversations avec le coach</strong> : les messages sont conservés afin que vous puissiez les retrouver. Vous pouvez effacer l'historique depuis l'écran Coach, exporter ces messages, ou les supprimer avec vos données de santé.</li>
+    </ul>
+
+    <h2>3. Pourquoi, et sur quelle base légale ?</h2>
+    <ul>
+        <li>Fournir le service (score de forme, graphiques, coach) : exécution du contrat (RGPD art. 6.1.b).</li>
+        <li>Traiter vos données de santé : votre <strong class="text-ink">consentement explicite</strong> (RGPD art. 9.2.a), recueilli à l'inscription. Vous pouvez le retirer à tout moment en supprimant votre compte.</li>
+        <li>Sécurité du service (limitation des tentatives de connexion, prévention des abus) : intérêt légitime (art. 6.1.f).</li>
+    </ul>
+    <p>Balise n'utilise vos données ni pour de la publicité, ni pour du profilage commercial, et ne les vend pas.</p>
+
+    <h2>4. Qui reçoit vos données ?</h2>
+    <ul>
+        <li><strong class="text-ink">Intervals.icu</strong> : Balise s'y connecte avec votre clé pour lire vos données. Son traitement est régi par sa propre politique.</li>
+        <li><strong class="text-ink">Le fournisseur d'IA que vous choisissez</strong> (Anthropic, OpenAI, Google ou Mistral AI) : lorsque vous utilisez le coach ou l'analyse de repas, un résumé de vos données récentes et votre question sont envoyés à son API, avec votre propre clé. Ces fournisseurs peuvent être établis hors de l'Union européenne : consultez leur politique de confidentialité et les garanties prévues pour les transferts de données.</li>
+        <li><strong class="text-ink">OVHcloud</strong>, qui héberge ce site et sa base de données sur un VPS situé à Gravelines, France.</li>
+    </ul>
+
+    <h2>5. Combien de temps ?</h2>
+    <p>Vos données sont conservées tant que votre compte existe. Quand vous supprimez votre compte, elles sont effacées de la base immédiatement. Les sauvegardes éventuelles de l'hébergeur sont purgées selon leur cycle de rotation.</p>
+
+    <h2>6. Vos droits</h2>
+    <p>Vous disposez des droits d'accès, de rectification, d'effacement, de limitation, d'opposition et de portabilité (RGPD art. 15 à 21). Dans Balise, depuis <strong class="text-ink">Réglages</strong> :</p>
+    <ul>
+        <li><strong class="text-ink">Modifier</strong> votre profil, votre e-mail, votre mot de passe et vos clés.</li>
+        <li><strong class="text-ink">Exporter</strong> toutes vos données dans un fichier JSON.</li>
+        <li><strong class="text-ink">Effacer</strong> vos données de santé, ou <strong class="text-ink">supprimer votre compte</strong> définitivement.</li>
+    </ul>
+    <p>Pour toute autre demande : <a href="mailto:{{ legal.email }}">{{ legal.email }}</a>. Si vous estimez que vos droits ne sont pas respectés, vous pouvez saisir la CNIL (<a href="https://www.cnil.fr" rel="noopener noreferrer" target="_blank">cnil.fr</a>).</p>
+
+    <h2>7. Sécurité</h2>
+    <ul>
+        <li>Connexion chiffrée (HTTPS) en production, mots de passe hachés, protection contre les tentatives répétées.</li>
+        <li>Clés API chiffrées en base et jamais renvoyées à votre navigateur.</li>
+        <li>Chaque utilisateur n'accède qu'à ses propres données.</li>
+    </ul>
+
+    <h2>8. Cookies</h2>
+    <p>Balise n'utilise que des cookies strictement nécessaires : le cookie de session (vous garder connecté) et le cookie « se souvenir de moi ». Aucun cookie publicitaire ni outil de mesure d'audience. Votre préférence de thème (clair, sombre, système) est mémorisée localement dans votre navigateur.</p>
+
+    <h2>9. Limites de l'IA</h2>
+    <p>Les réponses du coach et les estimations nutritionnelles sont générées par une IA : elles peuvent être inexactes. Balise n'est pas un dispositif médical et ne remplace pas un professionnel de santé.</p>
+</article>
+{% endblock %}

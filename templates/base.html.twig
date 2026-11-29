@@ -1,0 +1,79 @@
+{% import '_partials/_logo.html.twig' as logo %}
+{% import '_partials/_icons.html.twig' as ico %}
+{% import '_partials/_macros.html.twig' as m %}
+{% set nav = [
+    {route: 'app_today', label: 'Aujourd\'hui', icon: 'today', key: 'today'},
+    {route: 'app_recovery', label: 'Récup', icon: 'recovery', key: 'recovery'},
+    {route: 'app_sport', label: 'Sport', icon: 'sport', key: 'sport'},
+    {route: 'app_nutrition', label: 'Nutrition', icon: 'nutrition', key: 'nutrition'},
+    {route: 'app_coach', label: 'Coach', icon: 'coach', key: 'coach'},
+] %}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>{% block title %}Balise{% endblock %} · Balise</title>
+    <meta name="description" content="Chaque jour, un pas de plus. Le coach qui relie vos entraînements, votre récupération et votre progression.">
+    <meta name="theme-color" content="#F7F8F6">
+    <meta name="csrf-token" content="{{ csrf_token('app') }}">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <link rel="icon" href="/favicon.ico" sizes="48x48">
+    <link rel="icon" href="/icons/favicon-32.png" type="image/png" sizes="32x32">
+    <link rel="icon" href="/icons/icon-192.png" type="image/png" sizes="192x192">
+    <link rel="apple-touch-icon" href="/icons/icon-192.png">
+    {# Thème : clair par défaut (blanc neige). « sombre » ou « système » si l'utilisateur l'a choisi. Appliqué AVANT l'affichage (pas de flash). #}
+    <script>try{var t=localStorage.getItem('balise-theme');if(t==='dark'||(t==='system'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.setAttribute('data-theme','dark')}catch(e){}</script>
+    {% block stylesheets %}{% endblock %}
+    {% block javascripts %}{% block importmap %}{{ importmap('app') }}{% endblock %}{% endblock %}
+</head>
+<body class="{{ app.user ? 'pb-[calc(68px+env(safe-area-inset-bottom))] md:pb-0' : '' }}"
+      data-controller="sync"
+      data-sync-url-value="{{ path('app_sync') }}"
+      data-sync-stale-value="{{ sync_stale() ? 'true' : 'false' }}">
+    <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 btn btn-primary">Aller au contenu</a>
+
+    {% block header %}{% if app.user %}
+    <header class="sticky top-0 z-30 border-b border-line bg-surface">
+        <div class="wrap flex h-16 items-center gap-4">
+            <a href="{{ path('app_today') }}" class="flex min-h-[44px] items-center pr-4" aria-label="Balise, accueil">{{ logo.logo('auto', 'h-9') }}</a>
+            {# Navigation du haut : écrans larges #}
+            <nav class="hidden flex-1 items-center justify-center gap-1 md:flex" aria-label="Navigation principale">
+                {% for item in nav %}
+                    <a href="{{ path(item.route) }}" class="navlink" {{ active|default('') == item.key ? 'aria-current="page"' : '' }}>{{ ico.icon(item.icon, 20) }}{{ item.label }}</a>
+                {% endfor %}
+            </nav>
+            <div class="flex-1 md:hidden"></div>
+            <span data-sync-target="pill" hidden class="trend"><span class="inline-block animate-spin">{{ ico.icon('sync', 16) }}</span> Synchronisation…</span>
+            <a href="{{ path('app_settings') }}#profil" class="btn icon-btn hidden lg:inline-flex" aria-label="Mon profil">{{ ico.icon('profile', 22) }}</a>
+            <a href="{{ path('app_settings') }}" class="btn icon-btn" aria-label="Réglages" {{ active|default('') == 'settings' ? 'aria-current="page"' : '' }}>{{ ico.icon('settings', 22) }}</a>
+        </div>
+    </header>
+    {% endif %}{% endblock %}
+
+    <main id="main" class="{% block main_class %}wrap pt-6 pb-10 md:pt-8 md:pb-14{% endblock %}">
+        {% for type in ['success', 'error'] %}
+            {% for message in app.flashes(type) %}
+                <div class="mb-4">{{ m.banner(type == 'error' ? 'danger' : 'success', type == 'error' ? 'error' : 'success', message|e) }}</div>
+            {% endfor %}
+        {% endfor %}
+        {% block content %}{% endblock %}
+    </main>
+    {% block footer %}{% endblock %}
+
+    {% if app.user %}
+    {# Barre d'onglets du bas : mobile (68 px + zone de sécurité) #}
+    <nav class="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] md:hidden" aria-label="Navigation principale">
+        <ul class="mx-auto flex max-w-lg">
+            {% for item in nav %}
+                <li class="flex-1">
+                    <a href="{{ path(item.route) }}" class="flex h-[68px] flex-col items-center justify-center gap-1 t-small font-semibold no-underline {{ active|default('') == item.key ? 'text-accent-text' : 'text-muted' }}" {{ active|default('') == item.key ? 'aria-current="page"' : '' }}>
+                        {{ ico.icon(item.icon, 22) }}<span>{{ item.label }}</span>
+                    </a>
+                </li>
+            {% endfor %}
+        </ul>
+    </nav>
+    {% endif %}
+</body>
+</html>

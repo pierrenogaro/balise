@@ -1,0 +1,17 @@
+{% import '_partials/_logo.html.twig' as logo %}
+{# Gabarit des pages légales (confidentialité, conditions, mentions) : en-tête clair + pied de page commun. #}
+{% extends 'base.html.twig' %}
+{% import '_partials/_icons.html.twig' as ico %}
+{% block main_class %}wrap wrap-narrow pt-6 md:pt-8{% endblock %}
+
+{% block header %}
+<header class="border-b border-line bg-surface">
+    <div class="wrap flex h-16 items-center gap-4">
+        <a href="{{ path('app_home') }}" class="flex min-h-[44px] items-center" aria-label="Balise, accueil">{{ logo.logo('auto', 'h-9') }}</a>
+        <div class="flex-1"></div>
+        <a class="btn" href="{{ path('app_home') }}">Retour à l'accueil</a>
+    </div>
+</header>
+{% endblock %}
+
+{% block footer %}{% include '_partials/_public_footer.html.twig' %}{% endblock %}

@@ -1,0 +1,22 @@
+{% extends 'public/_layout.html.twig' %}
+{% block title %}Conditions d'utilisation{% endblock %}
+{% block content %}
+<article class="space-y-4 pb-8 [&_h2]:num [&_h2]:t-title [&_h2]:caps [&_h2]:mt-10 [&_p]:text-muted [&_a]:underline">
+    <h1 class="num t-page caps">Conditions d'utilisation</h1>
+    {% include 'public/_legal_notice.html.twig' %}
+    <h2>1. Objet</h2>
+    <p>Balise est un service gratuit qui transforme les données de votre montre (via Intervals.icu) en indicateurs et en conseils générés par une IA, pour le sport et le bien-être.</p>
+    <h2>2. Pas un dispositif médical</h2>
+    <p>Balise ne fournit aucun diagnostic ni avis médical. En cas de douleur, de malaise ou de symptôme inhabituel, arrêtez l'effort et consultez un professionnel de santé. Les conseils, scores et estimations nutritionnelles sont indicatifs.</p>
+    <h2>3. Votre compte</h2>
+    <p>Vous êtes responsable de la confidentialité de votre mot de passe et de vos clés API. Vous pouvez supprimer votre compte à tout moment depuis les réglages.</p>
+    <h2>4. Services tiers et coûts</h2>
+    <p>Balise s'appuie sur Intervals.icu et sur le fournisseur d'IA de votre choix (Anthropic, OpenAI, Google ou Mistral AI), avec <strong class="text-ink">vos propres clés</strong>. Leur usage est soumis à leurs conditions ; les frais d'IA sont à votre charge. Balise est un projet indépendant, non affilié à ces services ni aux marques de montres.</p>
+    <h2>5. Disponibilité</h2>
+    <p>Le service est fourni « en l'état », sans garantie de disponibilité continue. Il peut évoluer ou être interrompu.</p>
+    <h2>6. Données personnelles</h2>
+    <p>Le traitement de vos données est décrit dans la <a href="{{ path('app_privacy') }}">politique de confidentialité</a>.</p>
+    <h2>7. Contact</h2>
+    <p>{{ legal.name }} : <a href="mailto:{{ legal.email }}">{{ legal.email }}</a>.</p>
+</article>
+{% endblock %}

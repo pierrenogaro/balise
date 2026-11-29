@@ -1,0 +1,9 @@
+{# Lecteur du tutoriel vidéo : miniature + bouton de lecture, le fichier ne se charge qu'au clic. #}
+{% import '_partials/_icons.html.twig' as ico %}
+<div class="photo aspect-video" data-controller="tutovideo" data-tutovideo-src-value="/videos/tuto-connexion-montre.mp4" data-tutovideo-poster-value="/videos/tuto-connexion-montre-poster.webp">
+    <img src="/videos/tuto-connexion-montre-poster.webp" width="1280" height="720" alt="Aperçu de la vidéo : connecter sa montre à son coach en 4 étapes, grâce à Intervals.icu" loading="lazy" data-tutovideo-target="poster">
+    <div class="photo-text flex h-full w-full flex-col items-start justify-end" data-tutovideo-target="cover">
+        <button type="button" class="btn btn-primary" data-action="tutovideo#play">{{ ico.icon('play', 20) }} Lire la vidéo<span class="font-normal">· 1 minute, avec le son</span></button>
+    </div>
+</div>
+<p class="subtle t-small mt-2">Lecture au clic uniquement, aucun chargement avant. Fichier hébergé sur ce site.</p>

@@ -1,0 +1,16 @@
+{# En-tête d'écran de l'app : titre, sous-titre, et (facultatif) une photo en bandeau.
+   Variables : title, subtitle, photo (chemin webp ou vide), alt, actions (HTML facultatif) #}
+{% if photo|default('') %}
+<header class="photo photo-left reveal flex min-h-[168px] items-end md:min-h-[200px] {{ focal|default('') ? 'focal-' ~ focal : '' }}">
+    <img src="{{ photo }}" width="1400" height="933" alt="{{ alt|default('') }}" fetchpriority="high">
+    <div class="photo-text w-full">
+        <h1 class="num t-page caps">{{ title }}</h1>
+        <p class="mt-1">{{ subtitle }}</p>
+    </div>
+</header>
+{% else %}
+<header class="reveal">
+    <h1 class="num t-page caps">{{ title }}</h1>
+    <p class="muted mt-1">{{ subtitle }}</p>
+</header>
+{% endif %}

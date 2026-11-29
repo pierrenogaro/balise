@@ -1,0 +1,5 @@
+{# Affiche la version du graphique adaptée à l'écran : s (mobile), m (tablette), l (grand écran).
+   Variables : type (bars | line | stacked), charts (['s'=>…, 'm'=>…, 'l'=>…]), summary (texte pour lecteurs d'écran) #}
+<div class="md:hidden">{% include '_partials/_chart_' ~ type ~ '.html.twig' with {chart: charts.s, summary: summary} only %}</div>
+<div class="hidden md:block lg:hidden">{% include '_partials/_chart_' ~ type ~ '.html.twig' with {chart: charts.m, summary: summary} only %}</div>
+<div class="hidden lg:block">{% include '_partials/_chart_' ~ type ~ '.html.twig' with {chart: charts.l, summary: summary} only %}</div>

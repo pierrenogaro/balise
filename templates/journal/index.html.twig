@@ -1,0 +1,110 @@
+{% extends 'base.html.twig' %}
+{% import '_partials/_icons.html.twig' as ico %}
+{% set active = '' %}
+{% block title %}Journal jour par jour{% endblock %}
+{% block content %}
+{% include '_partials/_pagehead.html.twig' with {title: 'Journal', subtitle: 'Votre progression, jour après jour.', photo: '/images/hike.webp', alt: 'Un randonneur avance sur un sentier de crête'} only %}
+
+<div class="tabs mt-6" role="tablist" aria-label="Période affichée">
+    {% for r in ranges %}<a role="tab" class="tab" href="{{ path('app_journal', {jours: r}) }}" aria-selected="{{ r == days ? 'true' : 'false' }}">{{ r }} jours</a>{% endfor %}
+</div>
+<p class="muted t-small mt-3">{{ withData }} jour{{ withData > 1 ? 's' : '' }} avec des données sur {{ days }}. Touchez un jour pour voir son détail. Une valeur « n/a » signifie que la donnée n'est pas disponible, pas qu'elle vaut zéro.</p>
+
+<section class="card mt-5" aria-labelledby="calories-title">
+    <h2 id="calories-title" class="num t-title caps">Calories par jour</h2>
+    <p class="t-small muted mt-1">Estimations des repas enregistrés sur les {{ days }} derniers jours. Les jours sans repas sont laissés vides. {% if calorieAverage is not null %}Moyenne des jours renseignés : {{ calorieAverage|round }} kcal.{% endif %}</p>
+    <div class="mt-3">{% include '_partials/_chart_responsive.html.twig' with {type: 'line', charts: calorieCharts, summary: 'Calories estimées par jour sur les ' ~ days ~ ' derniers jours, les jours sans repas sont omis'} only %}</div>
+</section>
+
+<div class="faq mt-4 divide-y divide-line border-y border-line bg-surface">
+    {% for r in rows %}
+        {% set w = r.wellness %}
+        {% if r.empty %}
+            <div class="flex min-h-[56px] items-center justify-between gap-3 px-4 py-2">
+                <span class="muted">{{ r.date|date('d/m') }} <span class="inline-block first-letter:uppercase">{{ r.date|format_day }}</span></span>
+                <span class="subtle t-small">Rien de synchronisé ce jour-là</span>
+            </div>
+        {% else %}
+            <details class="px-4" {{ loop.first ? 'open' : '' }}>
+                <summary class="!min-h-[64px] !items-start !py-3 md:!items-center">
+                    <span class="min-w-[7.5rem]"><span class="num t-title">{{ r.date|date('d/m') }}</span><span class="muted t-small block font-normal first-letter:uppercase">{{ r.date|format_day }}</span></span>
+                    <span class="flex flex-1 flex-wrap items-center gap-x-4 gap-y-1 t-small font-normal">
+                        {% if w %}
+                            <span class="flex items-center gap-1" title="Sommeil">{{ ico.icon('sleep', 16) }}<span class="sr-only">Sommeil </span>{{ w.sleepHours is not null ? w.sleepHours|num(1) ~ ' h' : 'n/a' }}</span>
+                            <span class="flex items-center gap-1" title="VFC">{{ ico.icon('hrv', 16) }}<span class="sr-only">VFC </span>{{ w.hrv is not null ? w.hrv|num ~ ' ms' : 'n/a' }}</span>
+                            <span class="hidden items-center gap-1 sm:flex" title="FC de repos">{{ ico.icon('hr', 16) }}<span class="sr-only">FC de repos </span>{{ w.restingHr is not null ? w.restingHr|num ~ ' bpm' : 'n/a' }}</span>
+                        {% endif %}
+                        {% if r.activities %}<span class="flex items-center gap-1 font-semibold" title="Séances">{{ ico.icon('sport', 16) }}{{ r.activities|length }} séance{{ r.activities|length > 1 ? 's' : '' }}</span>{% endif %}
+                        {% if r.sets %}<span class="flex items-center gap-1" title="Musculation">{{ ico.icon('strength', 16) }}Muscu</span>{% endif %}
+                        {% if r.meals %}<span class="flex items-center gap-1" title="Repas">{{ ico.icon('nutrition', 16) }}{{ r.kcal }} kcal</span>{% endif %}
+                    </span>
+                    {{ ico.icon('chevron-down', 20) }}
+                </summary>
+
+                <div class="space-y-5 pb-5">
+                    {% if w %}
+                    <section aria-label="Santé du {{ r.date|date('d/m') }}">
+                        <h3 class="num t-title caps">Santé</h3>
+                        <dl class="mt-2 grid grid-cols-2 gap-x-4 gap-y-3 t-small sm:grid-cols-4">
+                            <div><dt class="muted">Sommeil</dt><dd class="font-semibold">{{ w.sleepHours is not null ? w.sleepHours|num(1) ~ ' h' : 'n/a' }}</dd></div>
+                            <div><dt class="muted">Score de sommeil</dt><dd class="font-semibold">{{ w.sleepScore is not null ? w.sleepScore|num : 'n/a' }}</dd></div>
+                            <div><dt class="muted">VFC</dt><dd class="font-semibold">{{ w.hrv is not null ? w.hrv|num ~ ' ms' : 'n/a' }}</dd></div>
+                            <div><dt class="muted">FC de repos</dt><dd class="font-semibold">{{ w.restingHr is not null ? w.restingHr|num ~ ' bpm' : 'n/a' }}</dd></div>
+                            <div><dt class="muted">FC pendant le sommeil</dt><dd class="font-semibold">{{ w.avgSleepingHr is not null ? w.avgSleepingHr|num ~ ' bpm' : 'n/a' }}</dd></div>
+                            <div><dt class="muted">SpO₂</dt><dd class="font-semibold">{{ w.spo2 is not null ? w.spo2|num ~ ' %' : 'n/a' }}</dd></div>
+                            <div><dt class="muted">Pas</dt><dd class="font-semibold">{{ w.steps is not null ? w.steps|num : 'n/a' }}</dd></div>
+                            <div><dt class="muted">Poids</dt><dd class="font-semibold">{{ w.weight is not null ? w.weight|num(1) ~ ' kg' : 'n/a' }}</dd></div>
+                        </dl>
+                    </section>
+                    {% endif %}
+
+                    {% if r.activities %}
+                    <section aria-label="Séances du {{ r.date|date('d/m') }}">
+                        <h3 class="num t-title caps">Séances</h3>
+                        <ul class="mt-2 divided">
+                            {% for a in r.activities %}
+                                <li class="py-3 first:pt-0">
+                                    <p class="font-semibold">{{ a.name ?? a.type }} <span class="badge">{{ a.type }}</span></p>
+                                    {% if a.stravaLimited %}
+                                        <p class="muted t-small mt-1">Séance importée via Strava : Intervals.icu n'en transmet que la date.</p>
+                                    {% else %}
+                                        <dl class="mt-2 grid grid-cols-2 gap-x-4 gap-y-2 t-small sm:grid-cols-5">
+                                            <div><dt class="muted">Durée</dt><dd class="font-semibold">{{ a.movingTime|duration }}</dd></div>
+                                            <div><dt class="muted">Distance</dt><dd class="font-semibold">{{ a.distance is not null and a.distance > 0 ? (a.distance / 1000)|num(1) ~ ' km' : 'n/a' }}</dd></div>
+                                            <div><dt class="muted">Dénivelé +</dt><dd class="font-semibold">{{ a.elevationGain is not null ? a.elevationGain|num ~ ' m' : 'n/a' }}</dd></div>
+                                            <div><dt class="muted">FC moyenne</dt><dd class="font-semibold">{{ a.avgHr is not null ? a.avgHr|num ~ ' bpm' : 'n/a' }}</dd></div>
+                                            <div><dt class="muted">Charge</dt><dd class="font-semibold">{{ a.trainingLoad is not null ? a.trainingLoad|num : 'n/a' }}</dd></div>
+                                        </dl>
+                                    {% endif %}
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    </section>
+                    {% endif %}
+
+                    {% if r.sets %}
+                    <section aria-label="Musculation du {{ r.date|date('d/m') }}">
+                        <h3 class="num t-title caps">Musculation</h3>
+                        <ul class="mt-2 divided">
+                            {% for exercise, list in r.sets %}
+                                <li class="py-2 first:pt-0"><span class="font-semibold">{{ exercise }}</span> · {% for s in list %}{{ s.reps }} × {{ s.weightKg > 0 ? s.weightKg|num(1) ~ ' kg' : 'poids du corps' }}{{ loop.last ? '' : ', ' }}{% endfor %}</li>
+                            {% endfor %}
+                        </ul>
+                        {% if r.volume > 0 %}<p class="subtle t-small mt-2">Volume soulevé : {{ (r.volume / 1000)|num(1) }} t</p>{% endif %}
+                    </section>
+                    {% endif %}
+
+                    {% if r.meals %}
+                    <section aria-label="Repas du {{ r.date|date('d/m') }}">
+                        <h3 class="num t-title caps">Repas · {{ r.kcal }} kcal <span class="subtle t-small font-normal normal-case">(estimations)</span></h3>
+                        <ul class="mt-2 divided">
+                            {% for m in r.meals %}<li class="py-2 first:pt-0"><span class="font-semibold">{{ m.name }}</span><span class="muted t-small block">{{ m.eatenAt|date('H:i') }} · {{ m.kcal }} kcal · P {{ m.protein|round }} g · G {{ m.carbs|round }} g · L {{ m.fat|round }} g</span></li>{% endfor %}
+                        </ul>
+                    </section>
+                    {% endif %}
+                </div>
+            </details>
+        {% endif %}
+    {% endfor %}
+</div>
+{% endblock %}

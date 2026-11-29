@@ -1,0 +1,11 @@
+{% extends 'base.html.twig' %}
+{% import '_partials/_logo.html.twig' as logo %}
+{% block title %}Inscriptions fermées{% endblock %}
+{% block header %}{% endblock %}
+{% block main_class %}wrap wrap-narrow pt-24{% endblock %}
+{% block content %}
+{{ logo.logo('auto', 'h-14') }}
+<h1 class="num t-headline caps mt-4">Les inscriptions sont fermées.</h1>
+<p class="muted mt-3">Cette instance de Balise est privée pour le moment.</p>
+<a class="btn mt-6" href="{{ path('app_login') }}">Se connecter</a>
+{% endblock %}
