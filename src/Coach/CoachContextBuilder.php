@@ -7,7 +7,9 @@ use App\Entity\User;
 use App\Entity\WellnessDay;
 use App\Health\CurrentWeight;
 use App\Health\HealthSnapshotFactory;
+use App\Habit\HabitTracker;
 use App\Health\WeightResolver;
+use App\Hydration\HydrationTracker;
 use App\Nutrition\EnergyBalanceCalculator;
 use App\Repository\ActivityRepository;
 use App\Repository\MealRepository;
@@ -33,6 +35,8 @@ final class CoachContextBuilder
         private readonly WorkoutSessionRepository $sessionRepo,
         private readonly WeightResolver $weightResolver,
         private readonly EnergyBalanceCalculator $energy,
+        private readonly HydrationTracker $hydration,
+        private readonly HabitTracker $habits,
     ) {
     }
 
@@ -180,6 +184,37 @@ final class CoachContextBuilder
             foreach ($meals as $m) {
                 $out[] = sprintf('- %s | %s | %d kcal | P %d g | G %d g | L %d g', $m->getEatenAt()->format('H:i'), $m->getName(), $m->getKcal(), round($m->getProtein()), round($m->getCarbs()), round($m->getFat()));
             }
+        }
+        $out[] = '';
+
+        // Eau : ce qui a été bu chaque jour face à l'objectif (calculé d'après le poids et le sport, ou choisi par l'utilisateur).
+        $out[] = '## Hydratation, 7 derniers jours (date | bu | objectif | objectif atteint)';
+        foreach ($this->hydration->forPeriod($user, 7) as $day) {
+            $out[] = sprintf(
+                '%s | %d ml | %d ml (%s) | %s',
+                $day->date->format('Y-m-d'),
+                $day->totalMl,
+                $day->goalMl,
+                $day->customGoal ? 'objectif choisi' : 'calculé : poids + sport du jour',
+                $day->isReached() ? 'oui' : ($day->date == $today ? 'en cours' : 'non'),
+            );
+        }
+        $out[] = '';
+
+        // Habitudes : ce que l'utilisateur coche chaque jour, avec sa série de jours d'affilée.
+        $out[] = '## Habitudes du quotidien (cochées chaque jour par l\'utilisateur)';
+        $statuses = $this->habits->overview($user);
+        if ($statuses === []) {
+            $out[] = 'Aucune habitude suivie pour le moment.';
+        }
+        foreach ($statuses as $status) {
+            $out[] = sprintf(
+                '- %s : série en cours %d jour(s) ; faite %d jour(s) sur les 7 derniers ; aujourd\'hui : %s',
+                $status->habit->getName(),
+                $status->streak,
+                $status->doneOver7(),
+                $status->doneToday ? 'faite' : 'pas encore faite',
+            );
         }
 
         return implode("\n", $out);

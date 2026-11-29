@@ -93,6 +93,18 @@ final class CoachController extends AbstractAppController
         ]]);
     }
 
+    /** Conseils personnalisés sur les habitudes : l'IA croise les habitudes avec le sommeil, le sport, les repas et l'eau. */
+    #[Route('/coach/conseil-habitudes', name: 'app_coach_habits', methods: ['POST'])]
+    public function habits(Request $request): Response
+    {
+        $this->requireCsrf($request);
+
+        return $this->streamAnswer([[
+            'role' => 'user',
+            'content' => 'Analyse mes habitudes du quotidien (section « Habitudes » du CONTEXTE) en les croisant avec mes autres données (sommeil, sport, repas, eau). En 12 lignes maximum : 1) ce qui va bien, avec un chiffre ou une série précise ; 2) trois habitudes à ajouter ou à ajuster, chacune avec POURQUOI (le lien avec mes données) et un EXEMPLE concret et facile à démarrer cette semaine. Esprit kaizen : de petits pas, jamais de régime extrême ni de diagnostic.',
+        ]]);
+    }
+
     /**
      * @param list<array{role: string, content: string}> $messages
      */

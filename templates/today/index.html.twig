@@ -35,6 +35,7 @@
             <div class="mt-4 grid grid-cols-2 gap-3"><div class="skeleton h-24"></div><div class="skeleton h-24"></div></div>
         </section>
     {% endif %}
+    {% include 'today/_water_habits.html.twig' %}
 {% else %}
 
 {# ───── Score + photo ───── #}
@@ -104,6 +105,9 @@
     </div>
     <p class="t-small mt-3 font-semibold text-danger" role="alert" data-report-target="error" hidden></p>
 </section>
+
+{# ───── Eau et habitudes du jour ───── #}
+{% include 'today/_water_habits.html.twig' %}
 
 {# ───── Séance conseillée ───── #}
 <section class="card mt-4" aria-labelledby="reco-title" data-controller="daily" data-daily-url-value="{{ path('app_coach_daily') }}">

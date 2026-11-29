@@ -7,6 +7,7 @@ use App\Entity\User;
 use App\Health\HealthSnapshotFactory;
 use App\Repository\ActivityRepository;
 use App\Repository\DailyReportRepository;
+use App\Hydration\HydrationTracker;
 use App\Nutrition\EnergyBalanceCalculator;
 use App\Repository\ProfileRepository;
 use App\Security\CredentialsProvider;
@@ -30,6 +31,7 @@ class DailyReportGenerator
         private readonly HealthSnapshotFactory $snapshots,
         private readonly ActivityRepository $activities,
         private readonly EnergyBalanceCalculator $energy,
+        private readonly HydrationTracker $hydration,
         private readonly ProfileRepository $profiles,
         private readonly LoggerInterface $logger,
     ) {
@@ -139,6 +141,17 @@ class DailyReportGenerator
                 $line .= sprintf(' pour une dépense estimée de %d kcal (base + séances) : écart de %+d kcal', $food->expenditureKcal(), $food->balanceKcal());
             }
             $lines[] = $line.' (estimations).';
+        }
+
+        // Eau d'hier face à l'objectif.
+        $water = $this->hydration->forDay($user, $yesterday);
+        if ($water->totalMl > 0) {
+            $lines[] = sprintf(
+                '**Eau d\'hier** : %s L sur un objectif de %s L%s.',
+                number_format($water->totalMl / 1000, 2, ',', ''),
+                number_format($water->goalMl / 1000, 2, ',', ''),
+                $water->isReached() ? ' (atteint)' : '',
+            );
         }
 
         $rec = $snap->recommendation;

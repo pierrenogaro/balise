@@ -6,6 +6,8 @@ use App\Entity\Activity;
 use App\Entity\User;
 use App\Repository\ActivityRepository;
 use App\Repository\MealRepository;
+use App\Repository\HabitLogRepository;
+use App\Repository\WaterLogRepository;
 use App\Repository\WellnessDayRepository;
 use App\Repository\WorkoutSessionRepository;
 use App\Repository\WorkoutSetRepository;
@@ -24,6 +26,8 @@ final class DayRecapBuilder
         private readonly MealRepository $meals,
         private readonly WorkoutSetRepository $sets,
         private readonly WorkoutSessionRepository $sessions,
+        private readonly WaterLogRepository $water,
+        private readonly HabitLogRepository $habitLogs,
     ) {
     }
 
@@ -56,6 +60,14 @@ final class DayRecapBuilder
         foreach ($this->sessions->findSince($user, $since) as $session) {
             $sessionsByDay[$session->getPerformedOn()->format('Y-m-d')][] = $session;
         }
+        $waterByDay = $habitsByDay = [];
+        foreach ($this->water->findSince($user, $since) as $log) {
+            $key = $log->getDrankAt()->format('Y-m-d');
+            $waterByDay[$key] = ($waterByDay[$key] ?? 0) + $log->getAmountMl();
+        }
+        foreach ($this->habitLogs->findSince($user, $since) as $log) {
+            $habitsByDay[$log->getDay()->format('Y-m-d')][] = $log->getHabit()->getName();
+        }
 
         $recaps = [];
         for ($i = 0; $i < $days; ++$i) {
@@ -73,6 +85,8 @@ final class DayRecapBuilder
                 $mealsByDay[$key] ?? [],
                 $setsByDay[$key] ?? [],
                 $sessionsByDay[$key] ?? [],
+                $waterByDay[$key] ?? 0,
+                $habitsByDay[$key] ?? [],
             );
         }
 

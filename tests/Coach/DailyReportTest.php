@@ -76,7 +76,7 @@ final class DailyReportTest extends KernelTestCase
         return new DailyReportGenerator(
             $c->get(EntityManagerInterface::class), $c->get(DailyReportRepository::class), $c->get(\App\Security\CredentialsProvider::class), $ai,
             $c->get(\App\Coach\CoachContextBuilder::class), $c->get(\App\Health\HealthSnapshotFactory::class), $c->get(\App\Repository\ActivityRepository::class),
-            $c->get(\App\Nutrition\EnergyBalanceCalculator::class), $c->get(ProfileRepository::class), $c->get(\Psr\Log\LoggerInterface::class),
+            $c->get(\App\Nutrition\EnergyBalanceCalculator::class), $c->get(\App\Hydration\HydrationTracker::class), $c->get(ProfileRepository::class), $c->get(\Psr\Log\LoggerInterface::class),
         );
     }
 

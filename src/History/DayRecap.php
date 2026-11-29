@@ -22,6 +22,7 @@ final readonly class DayRecap
      * @param list<Meal>                      $meals
      * @param array<string, list<WorkoutSet>> $sets             séries saisies à la main, regroupées par exercice
      * @param list<WorkoutSession>            $sessions         séances de musculation créées dans Balise
+     * @param list<string>                    $habitsDone       noms des habitudes cochées ce jour-là
      */
     public function __construct(
         public \DateTimeImmutable $date,
@@ -31,6 +32,8 @@ final readonly class DayRecap
         public array $meals,
         public array $sets,
         public array $sessions = [],
+        public int $waterMl = 0,
+        public array $habitsDone = [],
     ) {
     }
 
@@ -105,6 +108,6 @@ final readonly class DayRecap
     /** Une journée sans aucune donnée (rien de synchronisé, aucun repas, aucune série). */
     public function isEmpty(): bool
     {
-        return $this->wellness === null && $this->activities() === [] && $this->meals === [] && $this->sets === [] && $this->sessions === [];
+        return $this->wellness === null && $this->activities() === [] && $this->meals === [] && $this->sets === [] && $this->sessions === [] && $this->waterMl === 0 && $this->habitsDone === [];
     }
 }

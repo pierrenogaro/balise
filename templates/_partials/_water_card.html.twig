@@ -1,0 +1,50 @@
+{# Carte « Hydratation » : eau bue aujourd'hui, objectif, boutons d'ajout rapide, annulation d'une erreur.
+   Variables : water (HydrationDay), entries (prises du jour), from (« nutrition » ou « today », pour revenir sur la bonne page) #}
+{% import '_partials/_icons.html.twig' as ico %}
+<section class="card" aria-labelledby="water-title-{{ from }}">
+    <div class="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 id="water-title-{{ from }}" class="num t-title caps flex items-center gap-2">{{ ico.icon('water', 20) }} Hydratation</h2>
+        <p class="t-small muted">Objectif {{ (water.goalMl / 1000)|num(2) }} L ({{ water.customGoal ? 'choisi dans vos réglages' : 'calculé : poids + sport du jour' }})</p>
+    </div>
+    <p class="mt-2 flex items-baseline gap-2"><span class="num t-display">{{ (water.totalMl / 1000)|num(2) }}</span><span class="muted">L bus aujourd'hui</span></p>
+    <div class="meter mt-2" role="progressbar" aria-valuenow="{{ water.totalMl }}" aria-valuemin="0" aria-valuemax="{{ water.goalMl }}" aria-label="Eau bue aujourd'hui"><i style="width: {{ water.percent }}%"></i></div>
+    <p class="t-small muted mt-2">
+        {% if water.reached %}Objectif atteint, bravo.{% else %}Il reste {{ (water.remainingMl / 1000)|num(2) }} L pour atteindre votre objectif.{% endif %}
+        {% if not water.customGoal and water.trainingBonusMl > 0 %}Inclut +{{ (water.trainingBonusMl / 1000)|num(2) }} L pour votre séance du jour.{% endif %}
+    </p>
+
+    <div class="mt-3 flex flex-wrap gap-2">
+        {% for ml, label in {250: 'Verre · 250 ml', 500: 'Bouteille · 500 ml', 1000: 'Gourde · 1 L'} %}
+            <form method="post" action="{{ path('app_water_add') }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('app') }}">
+                <input type="hidden" name="amount" value="{{ ml }}">
+                <input type="hidden" name="from" value="{{ from }}">
+                <button class="btn" type="submit">{{ ico.icon('plus', 16) }} {{ label }}</button>
+            </form>
+        {% endfor %}
+    </div>
+    <form method="post" action="{{ path('app_water_add') }}" class="mt-3 flex flex-wrap items-end gap-2">
+        <input type="hidden" name="_token" value="{{ csrf_token('app') }}">
+        <input type="hidden" name="from" value="{{ from }}">
+        <div><label for="water-amount-{{ from }}" class="label">Autre quantité (ml)</label><input id="water-amount-{{ from }}" class="field" type="number" name="amount" min="50" max="3000" step="10" inputmode="numeric" placeholder="330" required></div>
+        <button class="btn" type="submit">Ajouter</button>
+    </form>
+
+    {% if entries %}
+    <details class="mt-4 border-t border-line pt-3">
+        <summary class="t-small cursor-pointer underline">Voir les ajouts d'aujourd'hui ({{ entries|length }})</summary>
+        <ul class="divided mt-2">
+            {% for e in entries %}
+                <li class="flex items-center justify-between gap-3 py-1">
+                    <span>{{ e.drankAt|date('H:i') }} · <span class="font-semibold">{{ e.amountMl }} ml</span></span>
+                    <form method="post" action="{{ path('app_water_delete', {id: e.id}) }}">
+                        <input type="hidden" name="_token" value="{{ csrf_token('app') }}">
+                        <input type="hidden" name="from" value="{{ from }}">
+                        <button class="btn icon-btn muted" type="submit" aria-label="Annuler l'ajout de {{ e.amountMl }} ml à {{ e.drankAt|date('H:i') }}">{{ ico.icon('trash', 20) }}</button>
+                    </form>
+                </li>
+            {% endfor %}
+        </ul>
+    </details>
+    {% endif %}
+</section>

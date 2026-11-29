@@ -54,6 +54,9 @@ final class HistoryController extends AbstractAppController
             'rhr' => $this->lineChart($rows, static fn (DayRecap $r): ?float => $r->wellness?->getRestingHr(), ' bpm'),
             'kcal' => $this->lineChart($rows, static fn (DayRecap $r): ?float => $r->meals === [] ? null : (float) $r->kcal(), ' kcal'),
             'burned' => $this->lineChart($rows, static fn (DayRecap $r): ?float => $r->burnedKcal(), ' kcal'),
+            'water' => $this->lineChart($rows, static fn (DayRecap $r): ?float => $r->waterMl > 0 ? (float) $r->waterMl : null, ' ml'),
+            // Habitudes : nombre d'habitudes cochées par jour (les jours sans habitude cochée sont laissés vides).
+            'habits' => $this->lineChart($rows, static fn (DayRecap $r): ?float => $r->habitsDone === [] ? null : (float) count($r->habitsDone), ''),
             'load' => $this->lineChart($rows, static fn (DayRecap $r): ?float => $r->load(), ''),
         ]);
     }
@@ -123,6 +126,7 @@ final class HistoryController extends AbstractAppController
             'rows' => $mealRows,
             'days' => $days,
             'ranges' => self::RANGES,
+            'water' => $this->lineChart($rows, static fn (DayRecap $r): ?float => $r->waterMl > 0 ? (float) $r->waterMl : null, ' ml'),
             'kcal' => $this->lineChart($rows, static fn (DayRecap $r): ?float => $r->meals === [] ? null : (float) $r->kcal(), ' kcal'),
         ]);
     }

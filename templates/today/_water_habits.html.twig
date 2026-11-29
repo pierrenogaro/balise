@@ -1,0 +1,21 @@
+{# Eau et habitudes du jour sur l'écran Aujourd'hui (affichés même sans données de montre).
+   Variables : water, waterEntries, habits #}
+{% import '_partials/_icons.html.twig' as ico %}
+<div class="mt-4 grid gap-4 md:grid-cols-2 md:items-start">
+    {% include '_partials/_water_card.html.twig' with {water: water, entries: waterEntries, from: 'today'} only %}
+    <section class="card" aria-labelledby="habits-title">
+        <div class="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 id="habits-title" class="num t-title caps flex items-center gap-2">{{ ico.icon('habits', 20) }} Habitudes</h2>
+            <a class="t-small underline" href="{{ path('app_habits') }}">Voir tout</a>
+        </div>
+        {% if habits %}
+            <ul class="divided mt-3">
+                {% for s in habits|slice(0, 5) %}{% include '_partials/_habit_row.html.twig' with {s: s, from: 'today', compact: true} only %}{% endfor %}
+            </ul>
+            {% if habits|length > 5 %}<p class="t-small muted mt-2">+ {{ habits|length - 5 }} autre{{ habits|length > 6 ? 's' : '' }} dans <a class="underline" href="{{ path('app_habits') }}">Habitudes</a>.</p>{% endif %}
+        {% else %}
+            <p class="muted mt-2">Un petit rituel par jour suffit pour commencer : se coucher à heure fixe, marcher 10 minutes, 5 minutes de respiration…</p>
+            <a class="btn btn-primary mt-3" href="{{ path('app_habits') }}">{{ ico.icon('plus', 20) }} Choisir une habitude</a>
+        {% endif %}
+    </section>
+</div>

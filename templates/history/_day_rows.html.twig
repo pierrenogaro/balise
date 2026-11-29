@@ -22,6 +22,8 @@
                         {% if r.activities %}<span class="flex items-center gap-1 font-semibold" title="Séances">{{ ico.icon('sport', 16) }}{{ r.activities|length }} séance{{ r.activities|length > 1 ? 's' : '' }}</span>{% endif %}
                         {% if r.sets or r.sessions %}<span class="flex items-center gap-1" title="Musculation">{{ ico.icon('strength', 16) }}Musculation</span>{% endif %}
                         {% if r.burnedKcal is not null %}<span class="flex items-center gap-1" title="Calories brûlées en séance">{{ ico.icon('calories', 16) }}{{ r.burnedKcal|round|num }} kcal brûlées</span>{% endif %}
+                        {% if r.waterMl > 0 %}<span class="flex items-center gap-1" title="Eau">{{ ico.icon('water', 16) }}{{ (r.waterMl / 1000)|num(2) }} L</span>{% endif %}
+                        {% if r.habitsDone %}<span class="flex items-center gap-1" title="Habitudes">{{ ico.icon('habits', 16) }}{{ r.habitsDone|length }} habitude{{ r.habitsDone|length > 1 ? 's' : '' }}</span>{% endif %}
                         {% if r.meals %}<span class="flex items-center gap-1" title="Repas (estimations)">{{ ico.icon('nutrition', 16) }}{{ r.kcal }} kcal mangées</span>{% endif %}
                     </span>
                     {{ ico.icon('chevron-down', 20) }}
@@ -78,6 +80,16 @@
                             {% endfor %}
                         </ul>
                         {% if r.volume > 0 %}<p class="subtle t-small mt-2">Volume soulevé : {{ (r.volume / 1000)|num(1) }} t</p>{% endif %}
+                    </section>
+                    {% endif %}
+
+                    {% if r.waterMl > 0 or r.habitsDone %}
+                    <section aria-label="Eau et habitudes du {{ r.date|date('d/m') }}">
+                        <h3 class="num t-title caps">Eau et habitudes</h3>
+                        <ul class="mt-2 divided">
+                            {% if r.waterMl > 0 %}<li class="py-2 first:pt-0"><span class="font-semibold">Eau</span> · {{ (r.waterMl / 1000)|num(2) }} L</li>{% endif %}
+                            {% if r.habitsDone %}<li class="py-2 first:pt-0"><span class="font-semibold">Habitudes faites</span> · {{ r.habitsDone|join(', ') }}</li>{% endif %}
+                        </ul>
                     </section>
                     {% endif %}
 

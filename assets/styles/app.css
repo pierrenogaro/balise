@@ -300,5 +300,8 @@ details > summary::-webkit-details-marker { display: none; }
 :root[data-theme="dark"] .logo-on-dark { display: block; }
 
 /* Chip « sélectionnée » (filtre actif : période d'un historique, sport de l'onglet Outdoor, exercice de la musculation). */
-.chip[aria-current="true"], .chip[aria-current="page"] { background: var(--color-text); border-color: var(--color-text); color: var(--color-surface); }
-.chip[aria-current="true"]:hover, .chip[aria-current="page"]:hover { background: var(--color-text); border-color: var(--color-text); }
+.chip[aria-current="true"], .chip[aria-current="page"], .chip[aria-pressed="true"] { background: var(--color-text); border-color: var(--color-text); color: var(--color-surface); }
+.chip[aria-current="true"]:hover, .chip[aria-current="page"]:hover, .chip[aria-pressed="true"]:hover { background: var(--color-text); border-color: var(--color-text); }
+
+/* Pastille du jour courant (7 derniers jours d'une habitude) : un contour plus marqué la distingue des autres. */
+.chip[aria-current="date"] { border-width: 2px; border-color: var(--color-ice); }

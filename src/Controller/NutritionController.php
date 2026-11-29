@@ -6,9 +6,11 @@ use App\Coach\AiException;
 use App\Coach\MealAnalyzer;
 use App\Entity\Meal;
 use App\Health\WeightResolver;
+use App\Hydration\HydrationTracker;
 use App\Nutrition\EnergyBalanceCalculator;
 use App\Nutrition\MealTimePayload;
 use App\Repository\ActivityRepository;
+use App\Repository\WaterLogRepository;
 use App\Repository\MealRepository;
 use App\Repository\ProfileRepository;
 use App\Scoring\NutritionTargetCalculator;
@@ -36,6 +38,8 @@ final class NutritionController extends AbstractAppController
         CredentialsProvider $credentials,
         WeightResolver $weightResolver,
         EnergyBalanceCalculator $energy,
+        HydrationTracker $hydration,
+        WaterLogRepository $waterLogs,
     ): Response {
         $user = $this->user();
         $today = new \DateTimeImmutable('today');
@@ -67,6 +71,9 @@ final class NutritionController extends AbstractAppController
             'weight' => $weight,
             // Bilan d'énergie du jour : mangé, brûlé en séances, dépense estimée et écart.
             'energy' => $energy->forDay($user, $today),
+            // Eau du jour : bu, objectif, et les prises (pour pouvoir annuler une erreur).
+            'water' => $hydration->forDay($user, $today),
+            'waterEntries' => $waterLogs->findForDay($user, $today),
             'activityKnown' => $known,
             'meals' => $todayMeals,
             'totals' => $totals,

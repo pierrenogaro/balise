@@ -74,8 +74,21 @@ final class SettingsController extends AbstractAppController
             return $this->redirectToRoute('app_settings');
         }
 
+        // Objectif d'eau : vide = calcul automatique (poids + sport), sinon un nombre de ml raisonnable.
+        $waterRaw = trim($r->getString('water_goal_ml'));
+        $waterGoal = null;
+        if ($waterRaw !== '') {
+            if (!ctype_digit($waterRaw) || (int) $waterRaw < 500 || (int) $waterRaw > 6000) {
+                $this->addFlash('error', 'L\'objectif d\'eau doit être compris entre 500 et 6 000 ml (ou laissé vide pour un calcul automatique).');
+
+                return $this->redirectToRoute('app_settings');
+            }
+            $waterGoal = (int) $waterRaw;
+        }
+
         $this->user()->setFirstName($r->getString('first_name'));
         $profile->setWeightKg($weight)
+            ->setWaterGoalMl($waterGoal)
             ->setSleepTargetHours($sleepTarget)
             ->setGoal(Goal::tryFrom($r->getString('goal')) ?? $profile->getGoal())
             ->setCoachTone(CoachTone::tryFrom($r->getString('tone')) ?? $profile->getCoachTone())

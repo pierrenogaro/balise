@@ -18,6 +18,7 @@
         <div><label for="first_name" class="label">Prénom</label><input id="first_name" class="field" name="first_name" maxlength="60" value="{{ me.firstName }}" autocomplete="given-name"></div>
         <div><label for="weight" class="label">Poids du profil (kg)</label><input id="weight" class="field" name="weight" inputmode="decimal" value="{{ profile.weightKg is not null ? profile.weightKg|num(1) : '' }}" placeholder="72" aria-describedby="weight-hint"><p id="weight-hint" class="hint">Poids de secours, utilisé si votre montre n'envoie pas de poids récent.</p></div>
         <div><label for="sleep_target_hours" class="label">Objectif de sommeil (heures)</label><input id="sleep_target_hours" class="field" type="number" name="sleep_target_hours" min="4" max="12" step="0.25" inputmode="decimal" value="{{ profile.sleepTargetHours }}" required></div>
+        <div><label for="water_goal_ml" class="label">Objectif d'eau (ml, facultatif)</label><input id="water_goal_ml" class="field" type="number" name="water_goal_ml" min="500" max="6000" step="50" inputmode="numeric" value="{{ profile.waterGoalMl }}" placeholder="Calcul automatique" aria-describedby="water-hint"><p id="water-hint" class="hint">Laissez vide : Balise calcule environ 33 ml par kg de poids, plus 500 ml par heure de sport.</p></div>
         <div>
             <label for="goal" class="label">Objectif de poids</label>
             <select id="goal" name="goal" class="field">{% for g in goals %}<option value="{{ g.value }}" {{ g == profile.goal ? 'selected' : '' }}>{{ g.label }}</option>{% endfor %}</select>
@@ -127,7 +128,7 @@
         <label class="check">
             <input type="checkbox" name="daily_report" value="1" {{ profile.dailyReportEnabled ? 'checked' : '' }}>
             <span><strong>Bilan quotidien automatique</strong><br>
-                <span class="t-small muted">Chaque matin vers 7 h 30, Balise rédige votre bilan du jour (hier, votre nuit, la séance conseillée). Avec une clé d'IA, un résumé de vos données récentes est envoyé chaque jour à votre fournisseur d'IA (frais minimes sur votre compte) ; sans clé, un bilan simple est écrit sans IA. Désactivé par défaut. Vous pouvez aussi le générer à la demande depuis l'écran Aujourd'hui.</span></span>
+                <span class="t-small muted">Chaque matin vers 7 h 30, Balise rédige votre bilan du jour (hier : séances, repas, eau ; votre nuit ; la séance conseillée). Avec une clé d'IA, un résumé de vos données récentes est envoyé chaque jour à votre fournisseur d'IA (frais minimes sur votre compte) ; sans clé, un bilan simple est écrit sans IA. Désactivé par défaut. Vous pouvez aussi le générer à la demande depuis l'écran Aujourd'hui.</span></span>
         </label>
         <button class="btn btn-primary mt-3" type="submit">Enregistrer</button>
     </form>

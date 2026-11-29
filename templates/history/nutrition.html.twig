@@ -11,7 +11,11 @@
 {% include '_partials/_period_chips.html.twig' with {route: 'app_history_nutrition', days: days, ranges: ranges} only %}
 {% include '_partials/_history_total_link.html.twig' %}
 
-<div class="mt-5">
+<div class="mt-5 grid gap-4 lg:grid-cols-2">
+    {% include 'history/_chart_card.html.twig' with {id: 'h-water', title: 'Eau bue', type: 'line', charts: water.charts,
+        note: 'Moyenne ' ~ (water.avg is not null ? water.avg|round|num ~ ' ml' : 'n/a') ~ ' par jour renseigné',
+        hint: 'Les jours sans eau enregistrée sont laissés vides.',
+        summary: 'Eau bue par jour sur ' ~ days ~ ' jours'} only %}
     {% include 'history/_chart_card.html.twig' with {id: 'h-kcal', title: 'Calories estimées', type: 'line', charts: kcal.charts,
         note: 'Moyenne ' ~ (kcal.avg is not null ? kcal.avg|round ~ ' kcal' : 'n/a') ~ ' par jour renseigné',
         hint: 'Estimations à l\'incertitude importante (souvent ± 20 % ou plus). Les jours sans repas sont laissés vides.',

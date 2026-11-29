@@ -5,13 +5,17 @@ namespace App\Account;
 use App\Entity\CoachMessage;
 use App\Entity\Routine;
 use App\Entity\User;
+use App\Entity\WaterLog;
 use App\Entity\WorkoutSession;
 use App\Repository\ActivityRepository;
 use App\Repository\CoachMessageRepository;
 use App\Repository\DailyReportRepository;
+use App\Repository\HabitLogRepository;
+use App\Repository\HabitRepository;
 use App\Repository\MealRepository;
 use App\Repository\ProfileRepository;
 use App\Repository\RoutineRepository;
+use App\Repository\WaterLogRepository;
 use App\Repository\WellnessDayRepository;
 use App\Repository\WorkoutSessionRepository;
 use App\Repository\WorkoutSetRepository;
@@ -33,7 +37,30 @@ final class AccountExporter
         private readonly CoachMessageRepository $coachMessages,
         private readonly WorkoutSessionRepository $sessions,
         private readonly RoutineRepository $routines,
+        private readonly WaterLogRepository $water,
+        private readonly HabitRepository $habits,
+        private readonly HabitLogRepository $habitLogs,
     ) {
+    }
+
+    /**
+     * Les habitudes avec les jours où elles ont été faites.
+     *
+     * @return list<array{name: string, catalog_key: ?string, created_at: string, days_done: list<string>}>
+     */
+    private function habitsExport(User $user, \DateTimeImmutable $since): array
+    {
+        $days = [];
+        foreach ($this->habitLogs->findSince($user, $since) as $log) {
+            $days[$log->getHabit()->getId()][] = $log->getDay()->format('Y-m-d');
+        }
+
+        return array_map(static fn ($h) => [
+            'name' => $h->getName(),
+            'catalog_key' => $h->getCatalogKey(),
+            'created_at' => $h->getCreatedAt()->format(DATE_ATOM),
+            'days_done' => $days[$h->getId()] ?? [],
+        ], $this->habits->findForUser($user));
     }
 
     /** @return array<string, mixed> */
@@ -64,6 +91,7 @@ final class AccountExporter
                 'ai_model' => $profile->getAiModel(),
                 'ai_api_key_saved' => $profile->hasAiKey(),
                 'daily_report_enabled' => $profile->isDailyReportEnabled(),
+                'water_goal_ml' => $profile->getWaterGoalMl(),
             ],
             'wellness' => array_map(static fn ($w) => [
                 'date' => $w->getDay()->format('Y-m-d'),
@@ -92,6 +120,8 @@ final class AccountExporter
                 'duration_minutes' => $s->getDurationMinutes(), 'notes' => $s->getNotes(), 'sets' => count($s->getSets()),
             ], $this->sessions->findSince($user, $since)),
             'routines' => array_map(static fn (Routine $r) => ['name' => $r->getName(), 'exercises' => $r->getExercises()], $this->routines->findForUser($user)),
+            'water' => array_map(static fn (WaterLog $w) => ['drank_at' => $w->getDrankAt()->format(DATE_ATOM), 'amount_ml' => $w->getAmountMl()], $this->water->findSince($user, $since)),
+            'habits' => $this->habitsExport($user, $since),
         ];
     }
 }

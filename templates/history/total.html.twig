@@ -27,6 +27,14 @@
         note: 'Moyenne ' ~ (burned.avg is not null ? burned.avg|round|num ~ ' kcal' : 'n/a') ~ ' par jour d\'entraînement',
         hint: 'Valeurs envoyées par votre montre. Les jours sans séance, ou sans calories transmises, sont laissés vides.',
         summary: 'Calories brûlées en séances par jour sur ' ~ days ~ ' jours'} only %}
+    {% include 'history/_chart_card.html.twig' with {id: 'h-water', title: 'Eau bue', type: 'line', charts: water.charts,
+        note: 'Moyenne ' ~ (water.avg is not null ? water.avg|round|num ~ ' ml' : 'n/a') ~ ' par jour renseigné',
+        hint: 'Les jours sans eau enregistrée sont laissés vides.',
+        summary: 'Eau bue par jour sur ' ~ days ~ ' jours'} only %}
+    {% include 'history/_chart_card.html.twig' with {id: 'h-habits', title: 'Habitudes réalisées', type: 'line', charts: habits.charts,
+        note: 'Moyenne ' ~ (habits.avg is not null ? habits.avg|num(1) : 'n/a') ~ ' par jour avec au moins une habitude',
+        hint: 'Nombre d\'habitudes cochées chaque jour.',
+        summary: 'Nombre d\'habitudes cochées par jour sur ' ~ days ~ ' jours'} only %}
     {% include 'history/_chart_card.html.twig' with {id: 'h-kcal', title: 'Calories mangées (estimées)', type: 'line', charts: kcal.charts,
         note: 'Moyenne ' ~ (kcal.avg is not null ? kcal.avg|round ~ ' kcal' : 'n/a') ~ ' par jour renseigné',
         hint: 'Les jours sans repas sont laissés vides.',

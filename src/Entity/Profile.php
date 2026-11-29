@@ -60,6 +60,13 @@ class Profile
     #[ORM\Column(options: ['default' => false])]
     private bool $dailyReportEnabled = false;
 
+    /** Objectif d'eau choisi par l'utilisateur, en ml (null = calculé automatiquement d'après le poids et le sport). */
+    #[ORM\Column(nullable: true)]
+    private ?int $waterGoalMl = null;
+
+    public function getWaterGoalMl(): ?int { return $this->waterGoalMl; }
+    public function setWaterGoalMl(?int $ml): static { $this->waterGoalMl = $ml; return $this; }
+
     public function __construct(User $user) { $this->user = $user; }
 
     public function isDailyReportEnabled(): bool { return $this->dailyReportEnabled; }

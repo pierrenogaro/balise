@@ -16,7 +16,7 @@
         <li><strong class="text-ink">Profil</strong> : poids, objectif, objectif sportif, ton du coach, fournisseur et modèle d'IA choisis.</li>
         <li><strong class="text-ink">Données de santé et de sport</strong> récupérées depuis votre compte Intervals.icu : sommeil, variabilité cardiaque (VFC), fréquence cardiaque de repos, SpO2, pas, poids, séances (durée, distance, dénivelé, fréquence cardiaque, charge, calories).</li>
         <li><strong class="text-ink">Bilans quotidiens</strong> : le court texte du « bilan du jour » (généré par l'IA ou par des règles simples), conservé tant que votre compte existe. Le bilan automatique du matin est <strong class="text-ink">désactivé par défaut</strong> : tant que vous ne l'activez pas, rien n'est envoyé chaque jour à un fournisseur d'IA.</li>
-        <li><strong class="text-ink">Saisies</strong> : repas (description, estimation), séances de musculation (nom, date, séries, durée, notes) et routines enregistrées. Les photos de repas sont envoyées pour analyse puis <strong class="text-ink">non conservées</strong>.</li>
+        <li><strong class="text-ink">Saisies</strong> : repas (description, estimation), séances de musculation (nom, date, séries, durée, notes) et routines enregistrées, eau bue (quantités et heures), habitudes suivies et jours où elles ont été faites. Les photos de repas sont envoyées pour analyse puis <strong class="text-ink">non conservées</strong>.</li>
         <li><strong class="text-ink">Clés API</strong> que vous enregistrez (Intervals.icu, fournisseur d'IA), stockées chiffrées.</li>
         <li><strong class="text-ink">Conversations avec le coach</strong> : les messages sont conservés afin que vous puissiez les retrouver. Vous pouvez effacer l'historique depuis l'écran Coach, exporter ces messages, ou les supprimer avec vos données de santé.</li>
     </ul>
@@ -32,7 +32,7 @@
     <h2>4. Qui reçoit vos données ?</h2>
     <ul>
         <li><strong class="text-ink">Intervals.icu</strong> : Balise s'y connecte avec votre clé pour lire vos données. Son traitement est régi par sa propre politique.</li>
-        <li><strong class="text-ink">Le fournisseur d'IA que vous choisissez</strong> (Anthropic, OpenAI, Google ou Mistral AI) : lorsque vous utilisez le coach ou l'analyse de repas, un résumé de vos données récentes et votre question sont envoyés à son API, avec votre propre clé. Ces fournisseurs peuvent être établis hors de l'Union européenne : consultez leur politique de confidentialité et les garanties prévues pour les transferts de données.</li>
+        <li><strong class="text-ink">Le fournisseur d'IA que vous choisissez</strong> (Anthropic, OpenAI, Google ou Mistral AI) : lorsque vous utilisez le coach ou l'analyse de repas, un résumé de vos données récentes et votre question sont envoyés à son API, avec votre propre clé. Ce résumé peut contenir : votre poids, votre sommeil et vos mesures de récupération, vos séances (avec leurs calories), vos séances de musculation, vos repas (avec leur heure), l'eau bue, et vos habitudes suivies avec leur série de jours. Ces fournisseurs peuvent être établis hors de l'Union européenne : consultez leur politique de confidentialité et les garanties prévues pour les transferts de données.</li>
         <li><strong class="text-ink">{{ legal.host_name }}</strong>, qui héberge ce site et sa base de données (coordonnées dans les <a href="{{ path('app_legal') }}">mentions légales</a>).</li>
     </ul>
 

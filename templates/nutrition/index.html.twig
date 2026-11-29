@@ -59,7 +59,10 @@
     {% endif %}
 </section>
 
-{# 2. Résumé quotidien #}
+{# 2. Hydratation : ce qu'on boit #}
+<div class="mt-4">{% include '_partials/_water_card.html.twig' with {water: water, entries: waterEntries, from: 'nutrition'} only %}</div>
+
+{# 3. Résumé quotidien #}
 <section class="card mt-4" aria-labelledby="day-title">
     <h2 id="day-title" class="num t-title caps">Aujourd'hui</h2>
     {% if targets %}

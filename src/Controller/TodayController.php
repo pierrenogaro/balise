@@ -2,7 +2,10 @@
 
 namespace App\Controller;
 
+use App\Habit\HabitTracker;
 use App\Health\HealthSnapshotFactory;
+use App\Hydration\HydrationTracker;
+use App\Repository\WaterLogRepository;
 use App\Security\CredentialsProvider;
 use App\Repository\ActivityRepository;
 use App\Repository\DailyReportRepository;
@@ -22,8 +25,12 @@ final class TodayController extends AbstractAppController
         ProfileRepository $profiles,
         ActivityRepository $activities,
         DailyReportRepository $reports,
+        HydrationTracker $hydration,
+        WaterLogRepository $waterLogs,
+        HabitTracker $habits,
     ): Response {
         $user = $this->user();
+        $today = new \DateTimeImmutable('today');
         $snap = $snapshots->create($user);
         $configured = $credentials->intervalsFor($user) !== null;
 
@@ -40,6 +47,10 @@ final class TodayController extends AbstractAppController
             'sync' => $syncStates->findOneBy(['user' => $user]),
             'profile' => $profiles->getOrCreate($user),
             'lastActivity' => $activities->findRecent($user, 1)[0] ?? null,
+            // Eau et habitudes du jour, à portée de main sur l'écran d'accueil.
+            'water' => $hydration->forDay($user, $today),
+            'waterEntries' => $waterLogs->findForDay($user, $today),
+            'habits' => $habits->overview($user, $today),
         ]);
     }
 }

@@ -6,6 +6,7 @@
     {route: 'app_recovery', label: 'Récup', icon: 'recovery', key: 'recovery'},
     {route: 'app_sport', label: 'Sport', icon: 'sport', key: 'sport'},
     {route: 'app_nutrition', label: 'Nutrition', icon: 'nutrition', key: 'nutrition'},
+    {route: 'app_habits', label: 'Habitudes', icon: 'habits', key: 'habits'},
     {route: 'app_coach', label: 'Coach', icon: 'coach', key: 'coach'},
 ] %}
 <!DOCTYPE html>
@@ -67,7 +68,7 @@
         <ul class="mx-auto flex max-w-lg">
             {% for item in nav %}
                 <li class="flex-1">
-                    <a href="{{ path(item.route) }}" class="flex h-[68px] flex-col items-center justify-center gap-1 t-small font-semibold no-underline {{ active|default('') == item.key ? 'text-accent-text' : 'text-muted' }}" {{ active|default('') == item.key ? 'aria-current="page"' : '' }}>
+                    <a href="{{ path(item.route) }}" class="flex h-[68px] flex-col items-center justify-center gap-1 text-[11px] font-semibold leading-none no-underline {{ active|default('') == item.key ? 'text-accent-text' : 'text-muted' }}" {{ active|default('') == item.key ? 'aria-current="page"' : '' }}>
                         {{ ico.icon(item.icon, 22) }}<span>{{ item.label }}</span>
                     </a>
                 </li>

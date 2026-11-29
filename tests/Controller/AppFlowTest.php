@@ -676,6 +676,272 @@ final class AppFlowTest extends WebTestCase
         self::assertSelectorTextContains('main', '250 kcal brûlées');
     }
 
+    /** Eau : ajout rapide, quantité libre, quantité invalide refusée, annulation d'une erreur, et depuis l'écran Aujourd'hui. */
+    public function testWaterCanBeAddedCustomizedAndUndone(): void
+    {
+        $user = $this->createUser();
+        $this->client->loginUser($user);
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $total = static fn (): int => (int) $em->getConnection()->fetchOne('SELECT COALESCE(SUM(amount_ml), 0) FROM water_log WHERE user_id = ?', [$user->getId()]);
+
+        // Bouton rapide (le premier : un verre de 250 ml).
+        $crawler = $this->client->request('GET', '/nutrition');
+        $this->client->submit($crawler->filter('form[action="/eau"]')->first()->form());
+        self::assertResponseRedirects('/nutrition');
+        self::assertSame(250, $total());
+
+        // Quantité libre (le dernier formulaire : champ « Autre quantité »).
+        $crawler = $this->client->request('GET', '/nutrition');
+        $this->client->submit($crawler->filter('form[action="/eau"]')->last()->form(['amount' => '330']));
+        self::assertSame(580, $total());
+
+        // Quantité absurde : refusée avec un message, rien n'est enregistré.
+        $crawler = $this->client->request('GET', '/nutrition');
+        $this->client->submit($crawler->filter('form[action="/eau"]')->last()->form(['amount' => '5000']));
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('main', 'Quantité invalide');
+        self::assertSame(580, $total());
+
+        // Annuler une erreur : la première prise (250 ml) est supprimée.
+        $crawler = $this->client->request('GET', '/nutrition');
+        self::assertSelectorTextContains('main', '0,58');
+        $this->client->submit($crawler->filter('form[action^="/eau/"]')->first()->form());
+        self::assertSame(330, $total());
+
+        // Depuis l'écran Aujourd'hui, on revient sur Aujourd'hui.
+        $crawler = $this->client->request('GET', '/app');
+        $this->client->submit($crawler->filter('form[action="/eau"]')->first()->form());
+        self::assertResponseRedirects('/app');
+        self::assertSame(580, $total());
+    }
+
+    /** On ne peut pas annuler la prise d'eau d'un autre utilisateur. */
+    public function testWaterEntriesArePrivate(): void
+    {
+        $alice = $this->createUser();
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $log = new \App\Entity\WaterLog($alice, 500);
+        $em->persist($log);
+        $em->flush();
+        $logId = $log->getId();
+
+        $this->client->loginUser($this->createUser());
+        $crawler = $this->client->request('GET', '/nutrition');
+        $token = $crawler->filter('input[name="_token"]')->first()->attr('value');
+        $this->client->request('POST', '/eau/'.$logId.'/supprimer', ['_token' => $token]);
+
+        self::assertSame(1, (int) $em->getConnection()->fetchOne('SELECT COUNT(*) FROM water_log WHERE id = ?', [$logId]));
+    }
+
+    /** L'objectif d'eau se règle dans le profil : un nombre raisonnable, ou vide pour le calcul automatique. */
+    public function testWaterGoalCanBeSetInTheProfile(): void
+    {
+        $user = $this->createUser();
+        $this->client->loginUser($user);
+        $profile = static fn (): ?int => static::getContainer()->get(ProfileRepository::class)->getOrCreate($user)->getWaterGoalMl();
+        $save = function (string $goal): void {
+            $crawler = $this->client->request('GET', '/reglages');
+            $this->client->submit($crawler->filter('form[action="/reglages"]')->first()->form(['water_goal_ml' => $goal]));
+            $this->client->followRedirect();
+        };
+        static::getContainer()->get(EntityManagerInterface::class)->clear();
+
+        $save('2800');
+        static::getContainer()->get(EntityManagerInterface::class)->clear();
+        self::assertSame(2800, $profile());
+
+        $save('100'); // trop bas : refusé, l'ancienne valeur est conservée
+        self::assertSelectorTextContains('main', 'entre 500 et 6');
+        static::getContainer()->get(EntityManagerInterface::class)->clear();
+        self::assertSame(2800, $profile());
+
+        $save(''); // vide : retour au calcul automatique
+        static::getContainer()->get(EntityManagerInterface::class)->clear();
+        self::assertNull($profile());
+    }
+
+    /** Habitudes : ajout depuis le catalogue (avec pourquoi + exemple), doublon refusé, habitude perso, cocher/décocher, jours passés, retrait. */
+    public function testHabitsLifecycle(): void
+    {
+        $user = $this->createUser();
+        $this->client->loginUser($user);
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $habits = static fn (): int => (int) $em->getConnection()->fetchOne('SELECT COUNT(*) FROM habit WHERE user_id = ?', [$user->getId()]);
+        $logs = static fn (): int => (int) $em->getConnection()->fetchOne('SELECT COUNT(*) FROM habit_log l JOIN habit h ON h.id = l.habit_id WHERE h.user_id = ?', [$user->getId()]);
+        $token = fn (\Symfony\Component\DomCrawler\Crawler $c): string => (string) $c->filter('input[name="_token"]')->first()->attr('value');
+
+        // La page propose des suggestions avec « Pourquoi » et « Exemple ».
+        $crawler = $this->client->request('GET', '/habitudes');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('main', 'Pourquoi :');
+        self::assertSelectorTextContains('main', 'Exemple :');
+
+        // Ajouter la première suggestion du catalogue.
+        $this->client->submit($crawler->selectButton('Ajouter à mes habitudes')->first()->form());
+        $crawler = $this->client->followRedirect();
+        self::assertSame(1, $habits());
+        self::assertSelectorTextContains('main', 'Se coucher avant 23 h');
+
+        // Le même habitude du catalogue ne peut pas être ajoutée deux fois.
+        $this->client->request('POST', '/habitudes', ['_token' => $token($crawler), 'key' => 'bed_early']);
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('main', 'déjà dans votre liste');
+        self::assertSame(1, $habits());
+
+        // Habitude perso.
+        $crawler = $this->client->request('GET', '/habitudes');
+        $this->client->submit($crawler->selectButton('Ajouter')->last()->form(['name' => 'Lire 10 pages']));
+        self::assertSame(2, $habits());
+
+        // Cocher aujourd'hui (le premier gros bouton) : « Fait aujourd'hui » et une série d'un jour.
+        $crawler = $this->client->request('GET', '/habitudes');
+        $this->client->submit($crawler->filter('form[action$="/jour"]')->first()->form());
+        self::assertSame(1, $logs());
+        $this->client->request('GET', '/habitudes');
+        self::assertSelectorTextContains('main', 'Fait aujourd\'hui');
+        self::assertSelectorTextContains('main', 'Série : 1 jour');
+
+        // Décocher : on retire la ligne du jour.
+        $crawler = $this->client->request('GET', '/habitudes');
+        $this->client->submit($crawler->filter('form[action$="/jour"]')->first()->form());
+        self::assertSame(0, $logs());
+
+        // Corriger un jour oublié : la pastille d'il y a 3 jours.
+        $crawler = $this->client->request('GET', '/habitudes');
+        $threeDaysAgo = (new \DateTimeImmutable('-3 days'))->format('Y-m-d');
+        $form = null;
+        foreach ($crawler->filter('form[action$="/jour"]')->each(static fn ($node) => $node->form()) as $candidate) {
+            if ($candidate['day']->getValue() === $threeDaysAgo) {
+                $form = $candidate;
+                break;
+            }
+        }
+        self::assertNotNull($form, 'Une pastille existe pour il y a 3 jours.');
+        $this->client->submit($form);
+        self::assertSame(1, $logs());
+
+        // Un jour trop ancien (20 jours) est ramené à aujourd'hui : jamais d'historique truqué lointain.
+        $habitId = (int) $em->getConnection()->fetchOne('SELECT id FROM habit WHERE user_id = ? ORDER BY id LIMIT 1', [$user->getId()]);
+        $this->client->request('POST', '/habitudes/'.$habitId.'/jour', ['_token' => $token($crawler), 'day' => (new \DateTimeImmutable('-20 days'))->format('Y-m-d')]);
+        self::assertSame(1, (int) $em->getConnection()->fetchOne('SELECT COUNT(*) FROM habit_log WHERE habit_id = ? AND day = ?', [$habitId, (new \DateTimeImmutable('today'))->format('Y-m-d')]));
+
+        // Retirer l'habitude supprime aussi ses jours.
+        $crawler = $this->client->request('GET', '/habitudes');
+        $this->client->submit($crawler->filter('form[action="/habitudes/'.$habitId.'/supprimer"]')->form());
+        self::assertSame(1, $habits());
+        self::assertSame(0, $logs());
+    }
+
+    /** Les habitudes sont privées. */
+    public function testHabitsArePrivate(): void
+    {
+        $alice = $this->createUser();
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $habit = new \App\Entity\Habit($alice, 'Habitude secrète');
+        $em->persist($habit);
+        $em->flush();
+        $habitId = $habit->getId();
+
+        $this->client->loginUser($this->createUser());
+        $crawler = $this->client->request('GET', '/habitudes');
+        self::assertSelectorTextNotContains('main', 'Habitude secrète');
+        $token = $crawler->filter('input[name="_token"]')->first()->attr('value');
+        $this->client->request('POST', '/habitudes/'.$habitId.'/jour', ['_token' => $token]);
+        $this->client->request('POST', '/habitudes/'.$habitId.'/supprimer', ['_token' => $token]);
+
+        self::assertSame(0, (int) $em->getConnection()->fetchOne('SELECT COUNT(*) FROM habit_log WHERE habit_id = ?', [$habitId]));
+        self::assertSame(1, (int) $em->getConnection()->fetchOne('SELECT COUNT(*) FROM habit WHERE id = ?', [$habitId]));
+    }
+
+    /** L'écran Aujourd'hui montre l'eau et les habitudes, même sans données de montre. */
+    public function testTodayShowsWaterAndHabitsEvenWithoutWatchData(): void
+    {
+        $user = $this->createUser();
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $em->persist(new \App\Entity\Habit($user, 'Marcher 8 000 pas'));
+        $em->flush();
+        $this->client->loginUser($user);
+
+        $this->client->request('GET', '/app');
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('main', 'Hydratation');
+        self::assertSelectorTextContains('main', 'Marcher 8 000 pas');
+        self::assertSelectorExists('nav a[href="/habitudes"]', 'Habitudes est dans le menu principal.');
+    }
+
+    /** Le conseil d'habitudes de l'IA demande une clé d'IA et un jeton CSRF. */
+    public function testHabitAdviceNeedsAnAiKeyAndCsrf(): void
+    {
+        $this->client->loginUser($this->createUser());
+        $crawler = $this->client->request('GET', '/habitudes');
+        self::assertSelectorTextContains('main', 'ont besoin de votre clé API d\'IA');
+
+        $this->client->request('POST', '/coach/conseil-habitudes');
+        self::assertResponseStatusCodeSame(403, 'Sans jeton CSRF : refusé.');
+
+        $token = $crawler->filter('input[name="_token"]')->first()->attr('value');
+        $this->client->request('POST', '/coach/conseil-habitudes', ['_token' => $token]);
+        self::assertResponseStatusCodeSame(409, 'Sans clé d\'IA : message clair, aucune donnée envoyée.');
+    }
+
+    /** Le coach voit l'eau et les habitudes (avec la série en cours). */
+    public function testCoachContextIncludesWaterAndHabits(): void
+    {
+        $user = $this->createUser();
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $em->persist(new \App\Entity\WaterLog($user, 750, new \DateTimeImmutable('today 00:05')));
+        $habit = new \App\Entity\Habit($user, 'Étirements du soir');
+        $em->persist($habit);
+        $em->persist(new \App\Entity\HabitLog($habit, new \DateTimeImmutable('today')));
+        $em->persist(new \App\Entity\HabitLog($habit, new \DateTimeImmutable('yesterday')));
+        $em->flush();
+
+        $context = static::getContainer()->get(\App\Coach\CoachContextBuilder::class)->build($user);
+
+        self::assertStringContainsString('## Hydratation, 7 derniers jours', $context);
+        self::assertStringContainsString('750 ml', $context);
+        self::assertStringContainsString('## Habitudes du quotidien', $context);
+        self::assertStringContainsString('Étirements du soir : série en cours 2 jour(s)', $context);
+        self::assertStringContainsString('aujourd\'hui : faite', $context);
+    }
+
+    /** Export RGPD, effacement et historiques couvrent l'eau et les habitudes. */
+    public function testWaterAndHabitsAreExportedErasedAndInHistory(): void
+    {
+        $user = $this->createUser();
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $em->persist(new \App\Entity\WaterLog($user, 1500, new \DateTimeImmutable('yesterday 10:00')));
+        $habit = new \App\Entity\Habit($user, 'Respiration', 'breathing');
+        $em->persist($habit);
+        $em->persist(new \App\Entity\HabitLog($habit, new \DateTimeImmutable('yesterday')));
+        $em->flush();
+        $this->client->loginUser($user);
+
+        $this->client->request('GET', '/reglages/export');
+        $data = json_decode($this->client->getResponse()->getContent(), true);
+        self::assertSame(1500, $data['water'][0]['amount_ml']);
+        self::assertSame('Respiration', $data['habits'][0]['name']);
+        self::assertSame('breathing', $data['habits'][0]['catalog_key']);
+        self::assertCount(1, $data['habits'][0]['days_done']);
+
+        $this->client->request('GET', '/historique');
+        self::assertSelectorExists('#h-water');
+        self::assertSelectorExists('#h-habits');
+        self::assertSelectorTextContains('main', '1,50 L');
+        self::assertSelectorTextContains('main', '1 habitude');
+        $this->client->request('GET', '/nutrition/historique');
+        self::assertSelectorExists('#h-water');
+
+        $crawler = $this->client->request('GET', '/reglages');
+        $this->client->submit($crawler->filter('form[action="/reglages/effacer-donnees"]')->form());
+        $em->clear();
+        foreach (['water_log', 'habit'] as $table) {
+            self::assertSame(0, (int) $em->getConnection()->fetchOne("SELECT COUNT(*) FROM $table WHERE user_id = ?", [$user->getId()]), $table);
+        }
+        self::assertSame(0, (int) $em->getConnection()->fetchOne('SELECT COUNT(*) FROM habit_log'), 'Les jours « faits » partent avec les habitudes.');
+    }
+
     /** L'ancienne adresse /journal redirige vers /historique en gardant la période choisie. */
     public function testOldJournalAddressRedirectsToHistory(): void
     {
